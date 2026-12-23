@@ -8,7 +8,8 @@ import { api, ApiError } from '../../services/api';
 import { isMultiplayerConfigured } from '../../services/config';
 import { formatDate, formatDuration } from '../../services/format';
 import { useProfile } from '../../stores/profile';
-import { STATS } from '../../stores/stats';
+import { hasSolo, STATS } from '../../stores/stats';
+import type { SoloGameId } from '../../stores/stats';
 import { asGameId, countUnits, GAME_LIST, GAMES } from '../games';
 
 function Figures({ items }: { items: readonly (readonly [string, ReactNode])[] }) {
@@ -37,9 +38,9 @@ function Rows({ title, rows }: { title: string; rows: readonly { id: string; mai
   );
 }
 
-const UNIT_TITLES: Readonly<Record<GameId, string>> = { 'sopa-boba': 'Palabras', suquika: 'Casillas', cruzao: 'Palabras', termine: 'Respuestas' };
+const UNIT_TITLES: Readonly<Record<SoloGameId, string>> = { 'sopa-boba': 'Palabras', suquika: 'Casillas', cruzao: 'Palabras', termine: 'Respuestas' };
 
-function SoloStats({ game }: { game: GameId }) {
+function SoloStats({ game }: { game: SoloGameId }) {
   const { games, completed, words, records, history } = STATS[game]();
   if (games === 0) return <Empty text="Cuando termines una partida en solitario, aquí verás tus récords." to={`/${game}/solo`} action="Jugar solo" />;
   return (
@@ -75,11 +76,11 @@ function RoomStats({ token, game }: { token: string; game: GameId }) {
     <>
       <Figures items={[
         ['Partidas', stats.games], ['Victorias', stats.wins], ['Derrotas', stats.losses],
-        ...(game === 'termine' ? [] : [['Mejor carrera', stats.bestRaceMs === null ? '—' : formatDuration(stats.bestRaceMs)] as const]), ['Mejor puntuación', stats.bestScore ?? '—'],
+        ...(game === 'termine' ? [] : [[game === 'bingo' ? 'Bingo más rápido' : 'Mejor carrera', stats.bestRaceMs === null ? '—' : formatDuration(stats.bestRaceMs)] as const]), ...(game === 'bingo' ? [] : [['Mejor puntuación', stats.bestScore ?? '—'] as const]),
       ]} />
       <Rows title="Últimas partidas" rows={stats.history.map((h) => ({
         id: h.gameId,
-        main: `${h.mode === 'race' ? 'Carrera' : 'Puntuación'} · ${difficultyLabel(h.difficulty)}`,
+        main: game === 'bingo' ? difficultyLabel(h.difficulty) : `${h.mode === 'race' ? 'Carrera' : 'Puntuación'} · ${difficultyLabel(h.difficulty)}`,
         sub: `${formatDate(h.finishedAt)} · ${h.wordsFound} de ${countUnits(game, h.wordsTotal)}${h.mode === 'score' ? ` · ${h.score} puntos` : ''}`,
         value: h.abandoned ? 'Abandono' : `${h.position}.º de ${h.players}`,
       }))} />
@@ -102,8 +103,8 @@ export function StatsPage() {
     <div className="mx-auto grid max-w-2xl gap-5">
       <h1 className="text-4xl">Estadísticas{own && ` de ${GAMES[own].name}`}</h1>
       {!own && <Segmented label="Juego" hideLabel value={game} onChange={setChosen} options={GAME_LIST.map(({ id, name }) => ({ value: id, label: name }))} />}
-      <Segmented label="Tipo de partida" hideLabel value={tab} onChange={setTab} options={[{ value: 'solo', label: 'En solitario' }, { value: 'salas', label: 'En salas' }]} />
-      {tab === 'solo' ? <SoloStats key={game} game={game} /> : token && isMultiplayerConfigured ? <RoomStats key={game} token={token} game={game} /> : <Empty text="Todavía no has jugado en una sala." to={`/crear/${game}`} action="Crear una sala" />}
+      {hasSolo(game) && <Segmented label="Tipo de partida" hideLabel value={tab} onChange={setTab} options={[{ value: 'solo', label: 'En solitario' }, { value: 'salas', label: 'En salas' }]} />}
+      {tab === 'solo' && hasSolo(game) ? <SoloStats key={game} game={game} /> : token && isMultiplayerConfigured ? <RoomStats key={game} token={token} game={game} /> : <Empty text="Todavía no has jugado en una sala." to={`/crear/${game}`} action="Crear una sala" />}
     </div>
   );
 }

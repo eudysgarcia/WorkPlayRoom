@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { openInvite, saveProfile } from './helpers';
 
 const ROUTES = [
   '', 'perfil', 'ajustes', 'sopa-boba', 'sopa-boba/solo', 'sopa-boba/diario', 'suquika', 'suquika/solo', 'suquika/solo/jugar', 'crear',
-  'crear/suquika', 'cruzao', 'cruzao/solo', 'cruzao/solo/jugar', 'cruzao/diario', 'crear/cruzao', 'termine', 'termine/solo', 'termine/solo/jugar', 'termine/diario', 'crear/termine', 'unirse', 'estadisticas', 'estadisticas/suquika', 'no-existe',
+  'crear/suquika', 'cruzao', 'cruzao/solo', 'cruzao/solo/jugar', 'cruzao/diario', 'crear/cruzao', 'termine', 'termine/solo', 'termine/solo/jugar', 'termine/diario', 'crear/termine', 'bingo', 'crear/bingo', 'estadisticas/bingo', 'unirse', 'estadisticas', 'estadisticas/suquika', 'no-existe',
 ];
 
 test('ninguna pantalla se desborda a lo ancho', async ({ page }) => {
@@ -66,4 +67,19 @@ test('el crucigrama, la pista y el teclado caben en pantalla', async ({ page, is
   if (!grid || !end || !view) throw new Error();
   expect(grid.x + grid.width).toBeLessThanOrEqual(view.width);
   expect(end.y + end.height).toBeLessThanOrEqual(view.height);
+});
+
+test('la bola, el cartón y el botón de bingo caben en pantalla', async ({ page, browser }) => {
+  await page.goto('./#/crear/bingo');
+  await saveProfile(page, 'Ana', 'Continuar');
+  await page.getByRole('button', { name: 'Crear sala' }).click();
+  const guest = await openInvite(browser, (await page.getByTestId('room-code').textContent()) ?? '', 'Luis');
+  await guest.getByRole('button', { name: 'Estoy listo' }).click();
+  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await expect(page.getByTestId('card')).toBeVisible();
+  const [card, button] = [await page.getByTestId('card').boundingBox(), await page.getByRole('button', { name: '¡Bingo!' }).boundingBox()];
+  const view = page.viewportSize();
+  if (!card || !button || !view) throw new Error();
+  expect(card.x + card.width).toBeLessThanOrEqual(view.width);
+  expect(Math.max(card.y + card.height, button.y + button.height)).toBeLessThanOrEqual(view.height);
 });

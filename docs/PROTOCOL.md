@@ -13,7 +13,7 @@ Requieren un `Origin` autorizado. La credencial va en `Authorization: Bearer <to
 | `POST /api/rooms` | Crea la sala (el evento `room:create`) |
 | `GET /api/rooms/:code` | Vista previa; no exige credencial |
 | `GET /api/rooms/:code/ws` | WebSocket, con los subprotocolos `sopaboba.v1` y `auth.<token>` |
-| `GET /api/me/stats?game=` | Resultados en salas de un juego (`sopa-boba` por defecto, `suquika`, `cruzao` o `termine`) |
+| `GET /api/me/stats?game=` | Resultados en salas de un juego (`sopa-boba` por defecto, `suquika`, `cruzao`, `termine` o `bingo`) |
 | `GET /api/daily/:game` | Ranking de hoy (`cruzao` o `termine`) e intento propio. La credencial es opcional |
 | `POST /api/daily/:game/start` | Empieza el intento, o devuelve el que ya estaba abierto, con el reto |
 | `POST /api/daily/:game/submit` | `{ day, answers }`. `accepted: false` si el crucigrama tiene errores: el intento sigue abierto |
@@ -23,7 +23,7 @@ Requieren un `Origin` autorizado. La credencial va en `Authorization: Bearer <to
 
 Mensajes `{ "v": 1, "type", "payload" }` de hasta 2 KB. El texto `ping` recibe `pong`.
 
-**Del cliente:** `room:join`, `session:resume` (equivalentes: entran o recuperan el sitio), `room:leave`, `room:update`, `room:kick`, `room:rematch`, `player:ready`, `player:unready`, `game:start`, `game:select` (Sopa Boba), `game:place` (Suquika), `game:word` (Cruzao), `stop:answers`, `stop:done`, `stop:mark` y `stop:next` (Termine), `reaction:send`.
+**Del cliente:** `room:join`, `session:resume` (equivalentes: entran o recuperan el sitio), `room:leave`, `room:update`, `room:kick`, `room:rematch`, `player:ready`, `player:unready`, `game:start`, `game:select` (Sopa Boba), `game:place` (Suquika), `game:word` (Cruzao), `stop:answers`, `stop:done`, `stop:mark` y `stop:next` (Termine), `bingo:mark` y `bingo:claim` (Bingo), `reaction:send`.
 
 **Del servidor**
 
@@ -39,6 +39,7 @@ Mensajes `{ "v": 1, "type", "payload" }` de hasta 2 KB. El texto `ping` recibe `
 | `game:placed` | Uno | Suquika: `correct`, `wrong` o `ignored`, con puntuación y errores. Repetir un error ya contado es `ignored` |
 | `game:word-checked` | Uno | Cruzao: `correct`, `wrong` o `ignored`, con puntuación |
 | `game:view` | Uno | Termine: fase, letra, hora de cierre y, con la ronda cerrada, las hojas de todos |
+| `game:view` | Uno | Bingo: cartón propio, bolas que ya salieron, marcas y hora de la siguiente |
 | `game:progress` | Todos | Palabras y puntos por jugador |
 | `game:player-finished`, `game:finish`, `game:results` | Todos | Cierre y clasificación |
 | `room:rematch`, `reaction` | Todos | Revancha y emojis |

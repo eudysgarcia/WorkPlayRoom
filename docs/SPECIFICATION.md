@@ -41,4 +41,14 @@ Qué debe cumplir el producto y dónde se comprueba.
 | Reto diario con un intento y ranking | `multiplayer/rounds`, `e2e/cruzao-termine` |
 | Cabe en móvil, tableta y escritorio | `e2e/layout` |
 
+## Bingo
+
+| Criterio | Prueba |
+|---|---|
+| Cartones, sorteo y figuras correctos | `unit/bingo` |
+| Mismas bolas, y las que faltan nunca salen del servidor | `unit/bingo`, `multiplayer/bingo` |
+| Gana quien canta primero; cantar en falso hace esperar | `unit/bingo`, `e2e/bingo` |
+| Reconexión y registro | `unit/bingo`, `multiplayer/bingo` |
+| Cabe en móvil, tableta y escritorio | `e2e/layout` |
+
 Fuera del alcance actual: cuentas, chat libre, otros idiomas y clasificación diaria en línea de Sopa Boba y Suquika.

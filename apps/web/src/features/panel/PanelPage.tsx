@@ -1,14 +1,17 @@
+import { MAX_PLAYERS, MIN_PLAYERS } from '@sopa/shared';
 import type { GameId } from '@sopa/shared';
 import { ChartNoAxesColumn } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { LinkButton } from '../../components/ui';
 import { plural } from '../../services/format';
-import { STATS } from '../../stores/stats';
+import { hasSolo, STATS } from '../../stores/stats';
+import type { SoloGameId } from '../../stores/stats';
 import { isMultiplayerConfigured } from '../../services/config';
 import { APP_NAME, GAME_LIST, GAMES } from '../games';
 import { HeroCup } from '../home/HeroCup';
 import { JoinForm } from '../multiplayer/JoinPage';
+import { BingoArt } from './BingoArt';
 import { CruzaoArt } from './CruzaoArt';
 import { SuquikaArt } from './SuquikaArt';
 import { TermineArt } from './TermineArt';
@@ -18,12 +21,13 @@ const LOOK: Readonly<Record<GameId, { card: string; art: ReactNode }>> = {
   suquika: { card: 'bg-pea/25', art: <SuquikaArt className="-rotate-6" /> },
   cruzao: { card: 'bg-coral/20', art: <CruzaoArt className="rotate-3" /> },
   termine: { card: 'bg-matcha/25', art: <TermineArt /> },
+  bingo: { card: 'bg-mango/30', art: <BingoArt /> },
 };
 
 const STATUS = { available: 'Disponible', development: 'En desarrollo', soon: 'Próximamente' } as const;
 
 /** Estado del juego y, solo si las hay, partidas jugadas en solitario. */
-function Activity({ id }: { id: GameId }) {
+function Activity({ id }: { id: SoloGameId }) {
   const games = STATS[id]((s) => s.games);
   return <p className="mt-3 text-sm font-medium">{STATUS[GAMES[id].status]}{games > 0 && ` · ${plural(games, 'partida jugada', 'partidas jugadas')}`}</p>;
 }
@@ -41,11 +45,11 @@ export function PanelPage() {
 
       <ul aria-label={`Juegos de ${APP_NAME}`} className="grid gap-5 md:grid-cols-2">
         {GAME_LIST.map(({ id, name, tagline }) => (
-          <li key={id} data-testid={`game-${id}`} className={`grid grid-cols-[minmax(0,1fr)_7rem] content-between gap-5 rounded-card p-5 sm:grid-cols-[minmax(0,1fr)_10rem] sm:p-7 md:grid-cols-[minmax(0,1fr)_7rem] lg:grid-cols-[minmax(0,1fr)_10rem] ${LOOK[id].card}`}>
+          <li key={id} data-testid={`game-${id}`} className={`grid grid-cols-[minmax(0,1fr)_7rem] content-between gap-5 rounded-card p-5 md:last:odd:col-span-2 sm:grid-cols-[minmax(0,1fr)_10rem] sm:p-7 md:grid-cols-[minmax(0,1fr)_7rem] lg:grid-cols-[minmax(0,1fr)_10rem] ${LOOK[id].card}`}>
             <div>
               <h2 className="text-4xl sm:text-5xl"><Link to={`/${id}`} className="rounded-lg">{name}</Link></h2>
               <p className="mt-3 text-pretty">{tagline}</p>
-              <Activity id={id} />
+              {hasSolo(id) ? <Activity id={id} /> : <p className="mt-3 text-sm font-medium">{STATUS[GAMES[id].status]} · en sala, de {MIN_PLAYERS} a {MAX_PLAYERS} personas</p>}
             </div>
             <Link to={`/${id}`} aria-hidden tabIndex={-1} className="self-center">{LOOK[id].art}</Link>
             <LinkButton to={`/${id}`} size="lg" className="col-span-2 sm:justify-self-start sm:px-8">Jugar ahora</LinkButton>

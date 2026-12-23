@@ -1,3 +1,4 @@
+import type { BingoCard } from '@sopa/bingo-engine';
 import type { CrosswordPuzzle } from '@sopa/crossword-engine';
 import type { Board, Word } from '@sopa/engine';
 import { roomConfigSchema } from '@sopa/shared';
@@ -21,7 +22,7 @@ export interface PlayerState {
   missed: PlacedDigit[];
   /** Cruzao: entradas resueltas. */
   solved: number[];
-  /** Termine: respuestas válidas de las rondas cerradas. */
+  /** Termine: respuestas con puntos de las rondas cerradas. Bingo: casillas de la figura. */
   valid: number;
   score: number;
   /** Milisegundos de partida en los que logró su último acierto. */
@@ -48,6 +49,17 @@ export interface StopState {
   scored: string[] | null;
 }
 
+export interface BingoState {
+  order: number[];
+  /** Cuántas bolas han salido. */
+  drawn: number;
+  nextBallAt: number;
+  /** Casillas marcadas por jugador. */
+  marked: Record<string, number[]>;
+  /** Tras cantar en falso: número de bola a partir del cual puede volver a cantar. */
+  blockedUntil: Record<string, number>;
+}
+
 export interface GameState {
   id: string;
   seed: string;
@@ -57,6 +69,7 @@ export interface GameState {
   total: number;
   startsAt: number;
   stop: StopState | null;
+  bingo: BingoState | null;
   startedAt: number | null;
   endsAt: number | null;
   fairnessSpread: number;
@@ -78,12 +91,14 @@ export interface RoomState {
   closesAt: number | null;
 }
 
-export type GameBoard = Board | SudokuBoard | CrosswordPuzzle;
+export type GameBoard = Board | SudokuBoard | CrosswordPuzzle | BingoCard;
 /** Tableros por jugador. Se guardan aparte: no cambian durante la partida. */
 export type BoardMap = Record<string, GameBoard>;
 
 export const isSudoku = (board: GameBoard): board is SudokuBoard => 'puzzle' in board;
 export const isCrossword = (board: GameBoard): board is CrosswordPuzzle => 'entries' in board;
+
+export const isBingo = (board: GameBoard): board is BingoCard => 'card' in board;
 
 /** Aciertos de cualquiera de los juegos: en cada partida solo se usa uno de los contadores. */
 export const progressOf = (p: PlayerState): number => p.found.length + p.placed.length + p.solved.length + p.valid;
@@ -100,6 +115,7 @@ export function upgradeState(state: RoomState): RoomState {
   if (state.game) {
     state.game.total ??= state.game.words.length;
     state.game.stop ??= null;
+    state.game.bingo ??= null;
   }
   return state;
 }

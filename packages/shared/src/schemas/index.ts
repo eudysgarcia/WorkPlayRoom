@@ -1,3 +1,4 @@
+import { BINGO_PATTERNS } from '@sopa/bingo-engine';
 import { CATEGORIES, DIRECTIONS, MAX_BOARD_SIZE, MAX_WORDS, maxWordsForSize, MIN_BOARD_SIZE } from '@sopa/engine';
 import type { CategoryId } from '@sopa/engine';
 import { CROSSWORD_LEVELS, CROSSWORD_THEMES } from '@sopa/crossword-engine';
@@ -6,7 +7,7 @@ import { ANSWER_MAX, CATEGORY_MAX, LETTERS, MAX_CATEGORIES, MIN_CATEGORIES, norm
 import { SUDOKU_LEVELS } from '@sopa/sudoku-engine';
 import { z } from 'zod';
 import {
-  AVATAR_COUNT, GAME_IDS, MAX_PLAYERS, MIN_PLAYERS, NICKNAME_MAX, REACTIONS, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH,
+  BINGO_PACES, AVATAR_COUNT, GAME_IDS, MAX_PLAYERS, MIN_PLAYERS, NICKNAME_MAX, REACTIONS, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH,
   ROOM_NAME_MAX, SCORE_DURATIONS, SUQUIKA_DURATIONS, TERMINE_DURATIONS, TERMINE_GRACES, TERMINE_ROUNDS,
 } from '../constants';
 
@@ -108,14 +109,23 @@ export const dailySubmitSchema = z.object({
   answers: z.array(visibleText(ANSWER_MAX, 0)).max(40),
 });
 
-export type RoomConfig = SopaRoomConfig | SuquikaRoomConfig | CruzaoRoomConfig | TermineRoomConfig;
+export const bingoRoomConfigSchema = z.object({
+  game: z.literal('bingo'),
+  mode: z.literal('race'),
+  pattern: z.enum(BINGO_PATTERNS),
+  paceSec: z.literal(BINGO_PACES),
+  maxPlayers: maxPlayersSchema,
+});
+export type BingoRoomConfig = z.infer<typeof bingoRoomConfigSchema>;
+
+export type RoomConfig = SopaRoomConfig | SuquikaRoomConfig | CruzaoRoomConfig | TermineRoomConfig | BingoRoomConfig;
 /** Las pestañas abiertas antes de WorkPlayRoom no envían `game`: solo existía Sopa Boba. */
 export function withGame(config: unknown): unknown {
   return typeof config === 'object' && config !== null && !('game' in config) ? { game: 'sopa-boba', ...config } : config;
 }
 export const roomConfigSchema = z.preprocess(
   withGame,
-  z.discriminatedUnion('game', [sopaRoomConfigSchema, suquikaRoomConfigSchema, cruzaoRoomConfigSchema, termineRoomConfigSchema]),
+  z.discriminatedUnion('game', [sopaRoomConfigSchema, suquikaRoomConfigSchema, cruzaoRoomConfigSchema, termineRoomConfigSchema, bingoRoomConfigSchema]),
 );
 
 export const roomCodeSchema = z

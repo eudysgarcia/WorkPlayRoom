@@ -9,6 +9,7 @@ import { isMultiplayerConfigured } from '../../services/config';
 import type { EndReason } from '../../services/room-client';
 import { useProfile } from '../../stores/profile';
 import { connectRoom, disconnectRoom, useRoom } from '../../stores/room';
+import { BingoRoomGame } from '../bingo/BingoRoomGame';
 import { CruzaoRoomGame } from '../cruzao/CruzaoRoomGame';
 import { RoomGame } from '../gameplay/RoomGame';
 import { configLine } from '../games';
@@ -91,6 +92,7 @@ function LiveRoom({ code }: { code: string }) {
         game?.game === 'suquika' ? <SuquikaRoomGame key={game.gameId} room={room} game={game} />
         : game?.game === 'cruzao' ? <CruzaoRoomGame key={game.gameId} room={room} game={game} />
         : game?.game === 'termine' ? <TermineRoomGame key={game.gameId} room={room} game={game} />
+        : game?.game === 'bingo' ? <BingoRoomGame key={game.gameId} room={room} game={game} />
         : game ? <RoomGame room={room} game={game} />
         : <Loading label="Repartiendo tableros…" />
       )}

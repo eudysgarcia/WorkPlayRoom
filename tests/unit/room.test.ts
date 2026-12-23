@@ -6,7 +6,7 @@ import { rankPlayers } from '../../apps/backend/src/rooms/ranking';
 import { createRoomState, Room, RoomError } from '../../apps/backend/src/rooms/room';
 import type { Effect } from '../../apps/backend/src/rooms/room';
 import type { RoomSettings } from '../../apps/backend/src/rooms/settings';
-import { canTransition, isCrossword, isSudoku, transition, upgradeState } from '../../apps/backend/src/rooms/state';
+import { canTransition, isBingo, isCrossword, isSudoku, transition, upgradeState } from '../../apps/backend/src/rooms/state';
 import type { PlayerState, RoomState } from '../../apps/backend/src/rooms/state';
 import { TokenBucket } from '../../apps/backend/src/rooms/token-bucket';
 import { ROOM_STATUSES } from '@sopa/shared';
@@ -28,7 +28,7 @@ function setup(ids = ['a', 'b', 'c'], config: RoomConfig = roomConfig()) {
 }
 const sopa = (room: Room, id: string): Board => {
   const board = room.boards[id];
-  if (!board || isSudoku(board) || isCrossword(board)) throw new Error('sin tablero de Sopa Boba');
+  if (!board || isSudoku(board) || isCrossword(board) || isBingo(board)) throw new Error('sin tablero de Sopa Boba');
   return board;
 };
 const sudoku = (room: Room, id: string): SudokuBoard => {

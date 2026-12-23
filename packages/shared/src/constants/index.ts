@@ -1,7 +1,7 @@
 import type { Direction, ThemeId, WordLevel } from '@sopa/engine';
 
 /** Juegos de WorkPlayRoom. El identificador se guarda en la base de datos y aparece en las rutas. */
-export const GAME_IDS = ['sopa-boba', 'suquika', 'cruzao', 'termine'] as const;
+export const GAME_IDS = ['sopa-boba', 'suquika', 'cruzao', 'termine', 'bingo'] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
 export const PROTOCOL_VERSION = 1;
@@ -60,5 +60,8 @@ export const TERMINE_GRACES = [0, 5, 10] as const;
 export const TERMINE_COUNT = 10;
 /** Una ronda sin tiempo en la que nadie termina se cierra sola. */
 export const TERMINE_UNTIMED_LIMIT_SEC = 600;
+
+/** Segundos entre bola y bola. */
+export const BINGO_PACES = [4, 6, 9] as const;
 
 export const DEFAULT_THEME: ThemeId = 'todas';

@@ -28,6 +28,8 @@ export const clientEventSchema = z.discriminatedUnion('type', [
   event('stop:done', z.object({ round: z.number().int().min(1).max(20), answers: answersSchema, pass: z.boolean().optional() })),
   event('stop:mark', z.object({ round: z.number().int().min(1).max(20), playerId: z.uuid(), category: z.number().int().min(0).max(9), points: z.literal(STOP_POINTS) })),
   event('stop:next', z.object({ round: z.number().int().min(1).max(20), phase: z.enum(['review', 'scores']) })),
+  event('bingo:mark', z.object({ cell: z.number().int().min(0).max(24) })),
+  event('bingo:claim', empty),
   event('reaction:send', z.object({ emoji: reactionSchema })),
 ]);
 export type ClientEvent = z.infer<typeof clientEventSchema>;
@@ -79,7 +81,7 @@ export interface ServerEventMap {
   };
   /** Respuesta a `game:word`. `ignored`: ya estaba resuelta, no encaja o la partida acabó. */
   'game:word-checked': { entry: number; letters: string; outcome: 'correct' | 'wrong' | 'ignored'; score: number };
-  /** Termine: la partida vista por esta persona, en cada cambio de fase, cierre de hoja o voto. */
+  /** Termine y Bingo: la partida vista por esta persona, cada vez que cambia algo que debe ver. */
   'game:view': { game: PlayerGameView; serverNow: number };
   'game:progress': { players: ProgressRow[] };
   'game:player-finished': { playerId: string; elapsedMs: number; position: number };

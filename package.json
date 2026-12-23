@@ -23,6 +23,7 @@
     "@eslint/js": "^10.0.1",
     "@playwright/test": "1.66.1",
     "@sopa/backend": "workspace:*",
+    "@sopa/bingo-engine": "workspace:*",
     "@sopa/engine": "workspace:*",
     "@sopa/crossword-engine": "workspace:*",
     "@sopa/shared": "workspace:*",

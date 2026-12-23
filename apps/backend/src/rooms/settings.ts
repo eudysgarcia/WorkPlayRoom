@@ -7,4 +7,6 @@ export interface RoomSettings {
   readonly raceLimitMs: number;
   readonly fairnessTolerance: number;
   readonly scoreDurationOverrideMs: number | null;
+  /** Solo en pruebas: ritmo de las bolas de Bingo. */
+  readonly bingoBallOverrideMs?: number | null;
 }

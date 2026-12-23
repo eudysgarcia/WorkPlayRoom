@@ -1,8 +1,9 @@
+import { BINGO_VERSION } from '@sopa/bingo-engine';
 import { BANK_VERSION } from '@sopa/crossword-engine';
 import { GENERATOR_VERSION } from '@sopa/engine';
 import type { FinishReason, GameId, GameMode, HistoryEntry, MultiplayerStats, ResultRow } from '@sopa/shared';
 import { STOP_SCORING_VERSION } from '@sopa/stop-game-engine';
-import { isCrossword, isSudoku } from '../rooms/state';
+import { isBingo, isCrossword, isSudoku } from '../rooms/state';
 import type { BoardMap, GameBoard, RoomState } from '../rooms/state';
 
 export interface GameRecord {
@@ -22,11 +23,11 @@ export interface GameRecord {
 }
 
 const VERSIONS: Readonly<Record<GameId, number>> = {
-  'sopa-boba': GENERATOR_VERSION, suquika: GENERATOR_VERSION, cruzao: BANK_VERSION, termine: STOP_SCORING_VERSION,
+  'sopa-boba': GENERATOR_VERSION, suquika: GENERATOR_VERSION, cruzao: BANK_VERSION, termine: STOP_SCORING_VERSION, bingo: BINGO_VERSION,
 };
 
 function difficultyOf(board: GameBoard | undefined): number {
-  if (!board || isCrossword(board)) return 0;
+  if (!board || isCrossword(board) || isBingo(board)) return 0;
   return isSudoku(board) ? board.rating.complexity : board.difficulty.total;
 }
 
@@ -37,7 +38,7 @@ export function buildGameRecord(state: RoomState, boards: BoardMap): GameRecord 
     id: results.gameId,
     game: config.game,
     mode: results.mode,
-    difficulty: config.game === 'termine' ? (config.durationSec === 0 ? 'sin-tiempo' : 'con-tiempo') : config.difficulty,
+    difficulty: config.game === 'bingo' ? config.pattern : config.game === 'termine' ? (config.durationSec === 0 ? 'sin-tiempo' : 'con-tiempo') : config.difficulty,
     theme: 'theme' in config ? config.theme : '',
     reason: results.reason,
     wordsTotal: game.total,

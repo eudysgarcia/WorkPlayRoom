@@ -78,7 +78,7 @@ function Writing({ room, game, clock, now }: { room: RoomView; game: TermineGame
 
   const stopper = room.players.find((p) => p.id === stoppedBy);
   const isOver = now >= phaseEndsAt;
-  const isUntimed = room.config.durationSec === 0;
+  const isUntimed = room.config.game === 'termine' && room.config.durationSec === 0;
   // El conteo va en la barra fija: un aviso nuevo encima movería los campos a quien está escribiendo.
   const count = isUntimed && game.phase === 'closing' ? Math.min(TERMINE_COUNT, Math.max(1, Math.floor(TERMINE_COUNT - clock / 1000) + 1)) : null;
   return (

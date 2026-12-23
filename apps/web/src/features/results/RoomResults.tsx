@@ -16,11 +16,12 @@ function detail(row: ResultRow, mode: GameResults['mode'], game: GameId): string
   if (row.abandoned) return `Abandonó con ${countUnits(game, row.found)}`;
   const progress = `${row.found} de ${countUnits(game, row.total)}`;
   if (row.out) return `Se quedó sin vidas con ${countUnits(game, row.found)}`;
-  if (mode === 'race') return row.completed ? 'Tablero completo' : progress;
+  if (mode === 'race') return row.completed ? (game === 'bingo' ? 'Cantó bingo' : 'Tablero completo') : progress;
   return game === 'termine' ? progress : `${progress} en ${formatDuration(row.elapsedMs)}`;
 }
 
-function headline(results: GameResults, you: string | null): string {
+function headline(results: GameResults, you: string | null, game: GameId): string {
+  if (game === 'bingo' && results.reason === 'time') return 'Nadie cantó bingo';
   const winners = results.rows.filter((r) => r.position === 1 && !r.abandoned && !(r.out && results.mode === 'race'));
   const [first] = winners;
   if (!first) return 'Nadie terminó esta vez';
@@ -35,7 +36,7 @@ export function RoomResults({ room, results }: { room: RoomView; results: GameRe
   const me = room.players.find((p) => p.id === you);
   const voters = room.players.filter((p) => p.wantsRematch && p.id !== you);
   // Con `completed`, quien no terminó ni abandonó es la persona que faltaba cuando se cerró la partida.
-  const missing = results.reason === 'completed' && results.rows.some((r) => r.completed) ? results.rows.find((r) => !r.completed && !r.abandoned && !r.out) : undefined;
+  const missing = room.config.game !== 'bingo' && results.reason === 'completed' && results.rows.some((r) => r.completed) ? results.rows.find((r) => !r.completed && !r.abandoned && !r.out) : undefined;
   const metric = (r: ResultRow): string => (results.mode === 'score' ? `${r.score}` : r.completed ? formatDuration(r.elapsedMs) : '—');
 
   const share = async (): Promise<void> => {
@@ -50,7 +51,7 @@ export function RoomResults({ room, results }: { room: RoomView; results: GameRe
       {mine?.position === 1 && !mine.abandoned && <PearlRain />}
       <div>
         <p className="mb-2 text-lg text-muted">{room.name}{results.reason === 'time' && ' · se acabó el tiempo'}{results.mode === 'race' && results.reason === 'completed' && !results.rows.some((r) => r.completed) && results.rows.some((r) => r.out) && ' · los demás se quedaron sin vidas'}{missing && ` · solo ${missing.playerId === you ? 'faltabas tú' : `faltaba ${missing.nickname}`}`}</p>
-        <h1 className="text-5xl break-words sm:text-6xl">{headline(results, you)}</h1>
+        <h1 className="text-5xl break-words sm:text-6xl">{headline(results, you, room.config.game)}</h1>
       </div>
       <ol className="grid gap-2" aria-label="Clasificación">
         {results.rows.map((r, i) => (

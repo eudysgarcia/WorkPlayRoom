@@ -24,7 +24,7 @@ async function fill(page: Page, count = Infinity): Promise<void> {
   }
 }
 
-test('el panel muestra los dos juegos y admite un código', async ({ page }) => {
+test('el panel lleva a los juegos y admite un código', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'WorkPlayRoom' })).toBeVisible();
   await page.getByLabel('¿Tienes un código de sala?').fill('ABC');

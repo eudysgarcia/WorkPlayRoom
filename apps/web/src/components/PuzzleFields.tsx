@@ -2,7 +2,7 @@ import { CATEGORIES, MAX_BOARD_SIZE, maxWordsForSize, MIN_BOARD_SIZE } from '@so
 import { DIFFICULTY_PRESETS } from '@sopa/shared';
 import type { Difficulty, PuzzleConfig } from '@sopa/shared';
 import { ChevronDown } from 'lucide-react';
-import { LEVEL_LABELS, PACE_LABELS } from '../services/labels';
+import { LEVEL_LABELS, PACE_LABELS, PATTERN_LABELS } from '../services/labels';
 import { DirectionPad } from './DirectionPad';
 import { INPUT, Segmented, Stepper } from './ui';
 import type { Option } from './ui';
@@ -22,7 +22,7 @@ export function themeLabel(theme: string): string {
 }
 
 export function difficultyLabel(difficulty: string): string {
-  const labels: Readonly<Record<string, string>> = { ...LEVEL_LABELS, ...PACE_LABELS };
+  const labels: Readonly<Record<string, string>> = { ...LEVEL_LABELS, ...PACE_LABELS, ...PATTERN_LABELS };
   return labels[difficulty] ?? 'Personalizada';
 }
 

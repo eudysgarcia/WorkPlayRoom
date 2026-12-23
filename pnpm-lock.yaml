@@ -175,6 +175,9 @@ importers:
       '@sopa/backend':
         specifier: workspace:*
         version: link:apps/backend
+      '@sopa/bingo-engine':
+        specifier: workspace:*
+        version: link:packages/bingo-engine
       '@sopa/crossword-engine':
         specifier: workspace:*
         version: link:packages/crossword-engine
@@ -247,6 +250,9 @@ importers:
 
   apps/backend:
     dependencies:
+      '@sopa/bingo-engine':
+        specifier: workspace:*
+        version: link:../../packages/bingo-engine
       '@sopa/crossword-engine':
         specifier: workspace:*
         version: link:../../packages/crossword-engine
@@ -284,6 +290,9 @@ importers:
       '@fontsource-variable/rubik':
         specifier: ^5.3.1
         version: 5.3.1
+      '@sopa/bingo-engine':
+        specifier: workspace:*
+        version: link:../../packages/bingo-engine
       '@sopa/crossword-engine':
         specifier: workspace:*
         version: link:../../packages/crossword-engine
@@ -343,6 +352,16 @@ importers:
         specifier: ^8.4.5
         version: 8.4.5(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)
 
+  packages/bingo-engine:
+    dependencies:
+      '@sopa/engine':
+        specifier: workspace:*
+        version: link:../engine
+    devDependencies:
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+
   packages/crossword-engine:
     dependencies:
       '@sopa/engine':
@@ -361,6 +380,9 @@ importers:
 
   packages/shared:
     dependencies:
+      '@sopa/bingo-engine':
+        specifier: workspace:*
+        version: link:../bingo-engine
       '@sopa/crossword-engine':
         specifier: workspace:*
         version: link:../crossword-engine

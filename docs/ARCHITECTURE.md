@@ -22,6 +22,8 @@ Navegador (GitHub Pages) ──HTTPS──▶ Worker ──RPC──▶ Durable 
 
 **Puntos de Termine.** Los ponen los jugadores. Una lista nunca está completa e invalidaba respuestas buenas, como Bolt en películas; ahora solo sirve para descartar letras casi imposibles y dar ejemplos. Hay un único valor por respuesta, compartido por la sala, y cada cambio borra los «De acuerdo», para que nadie altere los puntos en el último momento.
 
+**Sorteo del Bingo.** El orden de las 75 bolas se fija al empezar y se queda en el servidor, que envía cada una al salir (`bingo-match.ts`). Las marcas también se validan allí, así que un «¡Bingo!» solo vale con números que ya salieron. Si dos personas cantan casi a la vez, gana el mensaje que llega primero.
+
 **Retos diarios con ranking.** El reto sale del día UTC, sin guardarlo. `daily_attempts` admite un intento por invitado, juego y día; la hora de inicio, la corrección y los puntos son del servidor.
 
 **Datos guardados en el navegador.** Cada almacén de `stores` lleva versión. Si cambia su forma, hay que subirla y escribir `migrate`: una partida antigua sin convertir rompe la pantalla en cada recarga.

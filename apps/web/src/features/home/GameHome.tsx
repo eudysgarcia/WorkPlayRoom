@@ -1,8 +1,10 @@
+import { MAX_PLAYERS, MIN_PLAYERS } from '@sopa/shared';
 import type { GameId } from '@sopa/shared';
 import { CalendarDays, ChartNoAxesColumn } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { LinkButton } from '../../components/ui';
+import { hasSolo } from '../../stores/stats';
 import { GAMES } from '../games';
 
 const LINK = 'inline-flex min-h-12 items-center gap-2 rounded-full px-3 font-medium text-taro-text underline-offset-4 hover:underline';
@@ -19,10 +21,11 @@ export function GameHome({ game, title, art, unfinished = false, daily = false }
         </div>
         <div className="grid gap-4">
           <LinkButton to={`/crear/${game}`} size="lg">Crear una sala</LinkButton>
-          <div className="grid grid-cols-2 gap-4">
+          <div className={`grid gap-4 ${hasSolo(game) ? 'grid-cols-2' : ''}`}>
             <LinkButton to="/unirse" tone="coral" size="lg">Unirme</LinkButton>
-            <LinkButton to={unfinished ? `/${game}/solo/jugar` : `/${game}/solo`} tone="mango" size="lg">{unfinished ? 'Continuar' : 'Jugar solo'}</LinkButton>
+            {hasSolo(game) && <LinkButton to={unfinished ? `/${game}/solo/jugar` : `/${game}/solo`} tone="mango" size="lg">{unfinished ? 'Continuar' : 'Jugar solo'}</LinkButton>}
           </div>
+          {!hasSolo(game) && <p className="text-muted">Se juega en sala, de {MIN_PLAYERS} a {MAX_PLAYERS} personas.</p>}
         </div>
         <div className="flex flex-wrap justify-center gap-x-4 md:justify-start">
           {daily && <Link to={`/${game}/diario`} className={LINK}><CalendarDays className="size-5" aria-hidden /> Reto diario</Link>}

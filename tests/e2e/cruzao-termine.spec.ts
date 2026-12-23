@@ -48,7 +48,7 @@ test('una partida guardada con el formato antiguo no rompe Suquika', async ({ pa
 });
 
 test('el panel abre cada juego y se puede volver', async ({ page }) => {
-  for (const [id, name] of [['sopa-boba', 'Sopa Boba'], ['suquika', 'Suquika'], ['cruzao', 'Cruzao'], ['termine', 'Termine']] as const) {
+  for (const [id, name] of [['sopa-boba', 'Sopa Boba'], ['suquika', 'Suquika'], ['cruzao', 'Cruzao'], ['termine', 'Termine'], ['bingo', 'Bingo']] as const) {
     await page.goto('./');
     await page.getByTestId(`game-${id}`).getByRole('link', { name: 'Jugar ahora' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);

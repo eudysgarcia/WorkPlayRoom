@@ -1,3 +1,4 @@
+import { createCard, patternSize } from '@sopa/bingo-engine';
 import { generateCrossword } from '@sopa/crossword-engine';
 import { generateFairBoards, pickWords } from '@sopa/engine';
 import type { Word } from '@sopa/engine';
@@ -28,6 +29,9 @@ export function dealBoards(
   if (config.game === 'cruzao') {
     const board = generateCrossword(config.difficulty, config.theme, seed);
     return { boards: Array.from({ length: count }, () => board), words: [], total: board.entries.length, spread: 0, usedFallback: false };
+  }
+  if (config.game === 'bingo') {
+    return { boards: Array.from({ length: count }, (_, i) => createCard(`${seed}|${i}`)), words: [], total: patternSize(config.pattern), spread: 0, usedFallback: false };
   }
   // Termine no tiene tablero: las letras se sortean aparte.
   if (config.game === 'termine') return { boards: [], words: [], total: config.rounds * config.categories.length, spread: 0, usedFallback: false };

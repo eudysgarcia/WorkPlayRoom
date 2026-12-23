@@ -3,13 +3,14 @@ import type { GameMode, RoomConfig, TermineRoomConfig } from '@sopa/shared';
 import { DEFAULT_EXCLUDED, playableLetters } from '@sopa/stop-game-engine';
 import { PuzzleFields } from '../../components/PuzzleFields';
 import { Segmented, Stepper } from '../../components/ui';
+import { PatternFields } from '../bingo/PatternFields';
 import { CruzaoFields } from '../cruzao/CruzaoSoloPages';
 import { SUQUIKA_LEVEL_OPTIONS } from '../suquika/SuquikaSoloPages';
 import { CategoryPicker, durationLabel, LetterPicker } from '../termine/CategoryFields';
 
 const toMinutes = <T extends number>(seconds: readonly T[]) => seconds.map((s) => ({ value: s, label: `${s / 60} min` }));
 
-const HINTS: Readonly<Record<Exclude<RoomConfig['game'], 'termine'>, Readonly<Record<GameMode, string>>>> = {
+const HINTS: Readonly<Record<Exclude<RoomConfig['game'], 'termine' | 'bingo'>, Readonly<Record<GameMode, string>>>> = {
   'sopa-boba': {
     race: 'Gana quien encuentre todas las palabras primero.',
     score: 'Gana quien sume más puntos antes de que se acabe el tiempo. Las palabras largas valen más.',
@@ -45,6 +46,14 @@ function TermineFields({ value, onChange }: { value: TermineRoomConfig; onChange
 
 function GameFields({ value, onChange }: { value: RoomConfig; onChange: (value: RoomConfig) => void }) {
   if (value.game === 'termine') return <TermineFields value={value} onChange={onChange} />;
+  if (value.game === 'bingo') {
+    return (
+      <>
+        <PatternFields pattern={value.pattern} paceSec={value.paceSec} onPattern={(pattern) => onChange({ ...value, pattern })} onPace={(paceSec) => onChange({ ...value, paceSec })} />
+        <p className="text-muted">Gana quien cante primero. Quien cante sin tener bingo espera dos bolas para volver a cantar.</p>
+      </>
+    );
+  }
   return (
     <>
       <div>

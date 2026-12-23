@@ -2,12 +2,13 @@
 
 **[Jugar](https://eudysgarcia.github.io/WorkPlayRoom/)**
 
-Juegos rápidos para la pausa, en solitario o en salas privadas de 2 a 8 personas, en tiempo real y sin registro.
+Juegos rápidos para la pausa, casi todos también en solitario, y en salas privadas de 2 a 8 personas, en tiempo real y sin registro.
 
 - **Sopa Boba:** sopa de letras. Todos buscan las mismas palabras, cada quien en un tablero distinto y de dificultad equivalente.
 - **Suquika:** sudoku con tres vidas, cinco niveles, notas, pistas y contrarreloj. En sala todos juegan el mismo tablero.
 - **Cruzao:** crucigrama con pistas revisadas a mano, tres niveles, seis temas, ayudas, contrarreloj y reto diario con ranking.
 - **Termine:** una letra, varias categorías y poco tiempo. Quien acaba grita «¡Terminé!» y la sala decide entre todos cuánto vale cada respuesta. También con reto diario.
+- **Bingo:** las mismas 75 bolas para todos y un cartón para cada quien. Solo en sala: gana quien canta primero.
 
 ## Empezar
 
@@ -38,6 +39,7 @@ No hace falta cuenta de Cloudflare: el backend y su base de datos corren en loca
 | `packages/sudoku-engine` | Motor de Suquika: generador, técnicas, dificultad, notas y puntuación. Solo toma del anterior el generador de números al azar |
 | `packages/crossword-engine` | Motor de Cruzao: banco de palabras y pistas, colocación, validación y puntuación |
 | `packages/stop-game-engine` | Motor de Termine: categorías, letras, ejemplos y recuento |
+| `packages/bingo-engine` | Motor de Bingo: cartones, sorteo y figuras |
 | `packages/shared` | Contrato entre web y backend: esquemas, eventos y constantes |
 | `apps/web` | React, Vite y Tailwind. Se publica en GitHub Pages |
 | `apps/backend` | Cloudflare Workers, Durable Objects y D1 |

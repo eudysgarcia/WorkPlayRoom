@@ -1,3 +1,4 @@
+import type { BingoPattern } from '@sopa/bingo-engine';
 import type { CrosswordView } from '@sopa/crossword-engine';
 import type { Cell, Word } from '@sopa/engine';
 import type { StopPoints } from '@sopa/stop-game-engine';
@@ -152,7 +153,21 @@ export interface TermineGameView extends GameViewBase {
   sheets: StopSheet[] | null;
 }
 
-export type PlayerGameView = SopaGameView | SuquikaGameView | CruzaoGameView | TermineGameView;
+/** El cartón propio y las bolas que ya salieron. Las que faltan solo las conoce el servidor. */
+export interface BingoGameView extends GameViewBase {
+  game: 'bingo';
+  /** 25 números, fila a fila; `0` es la casilla libre. */
+  card: readonly number[];
+  pattern: BingoPattern;
+  called: number[];
+  nextBallAt: number;
+  /** Casillas marcadas. */
+  marked: number[];
+  /** Bolas que faltan para poder volver a cantar tras hacerlo en falso. */
+  blockedFor: number;
+}
+
+export type PlayerGameView = SopaGameView | SuquikaGameView | CruzaoGameView | TermineGameView | BingoGameView;
 
 export interface RoomPreview {
   code: string;

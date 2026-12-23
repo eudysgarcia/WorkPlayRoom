@@ -175,6 +175,8 @@ export class RoomObject extends DurableObject<Env> {
       case 'stop:done': return room.stop().done(id, event.payload, now);
       case 'stop:mark': return room.stop().mark(id, event.payload, now);
       case 'stop:next': return room.stop().next(id, event.payload, now);
+      case 'bingo:mark': return room.markBall(id, event.payload.cell, now);
+      case 'bingo:claim': return room.claimBingo(id, now);
       case 'reaction:send': return room.react(id, event.payload.emoji);
       case 'room:join':
       case 'session:resume': return;

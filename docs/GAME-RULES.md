@@ -133,3 +133,24 @@ Las letras no se repiten. Gana quien sume más; los empates comparten posición.
 ## Reto diario
 
 Una letra y seis categorías iguales para todos, 90 segundos y un intento. Como no hay nadie que puntúe, cada respuesta distinta que empieza por la letra vale 100. A igualdad, gana quien acabe antes.
+
+# Bingo
+
+Bingo de 75 bolas. Solo se juega en sala, de 2 a 8 personas: sin rivales no hay a quién ganarle.
+
+Cada cartón tiene cinco números por columna (B 1–15, I 16–30, N 31–45, G 46–60, O 61–75) y la casilla del centro libre. Las bolas son las mismas para todos; los cartones, distintos.
+
+| Para ganar | Casillas |
+|---|---:|
+| Línea: fila, columna o diagonal | 5 |
+| Cuatro esquinas | 4 |
+| Equis: las dos diagonales | 9 |
+| Cartón lleno | 25 |
+
+El anfitrión elige la figura y el ritmo: una bola cada 4, 6 o 9 segundos.
+
+1. Cada quien marca a mano los números que van saliendo. Uno que no ha salido no se puede marcar.
+2. Gana la primera persona que pulsa «¡Bingo!» con la figura marcada. Tenerla y no cantarla no sirve.
+3. Quien canta sin tener bingo espera dos bolas para volver a cantar.
+4. El primer bingo acaba la partida. Los demás se ordenan por lo cerca que quedaron y, a igualdad, por quién llegó antes.
+5. Si salen las 75 y nadie canta en 30 segundos, termina sin bingo.

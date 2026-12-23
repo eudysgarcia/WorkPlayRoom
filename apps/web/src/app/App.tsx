@@ -1,6 +1,7 @@
 import { MotionConfig } from 'motion/react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router';
 import { LinkButton, Message } from '../components/ui';
+import { BingoHome } from '../features/bingo/BingoHome';
 import { CruzaoDailyPage } from '../features/cruzao/CruzaoDailyPage';
 import { CruzaoHome } from '../features/cruzao/CruzaoHome';
 import { CruzaoGamePage, CruzaoResultPage, CruzaoSetupPage } from '../features/cruzao/CruzaoSoloPages';
@@ -48,6 +49,7 @@ export function App() {
               <Route path="termine/solo/jugar" element={<TermineGamePage />} />
               <Route path="termine/solo/resultado" element={<TermineResultPage />} />
               <Route path="termine/diario" element={<TermineDailyPage />} />
+              <Route path="bingo" element={<BingoHome />} />
               <Route path="perfil" element={<ProfilePage />} />
               <Route path="ajustes" element={<SettingsPage />} />
               <Route path="sopa-boba/solo" element={<SoloSetupPage />} />

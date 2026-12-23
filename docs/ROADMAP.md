@@ -49,3 +49,7 @@ También falta: estadísticas ampliadas (promedios, partidas sin errores), repet
 | 10. Calidad y producción | Pruebas hechas. Publicada el 2026-12-23 |
 
 También falta: puntuar por velocidad de respuesta en Termine, moderar los apodos del ranking y ampliar el banco de pistas.
+
+## Bingo
+
+Hecho para salas de 2 a 8 personas. Posibles ampliaciones: varios cartones por persona y premios encadenados (línea y después cartón lleno).
