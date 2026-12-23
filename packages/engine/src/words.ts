@@ -10,9 +10,12 @@ export type ThemeId = CategoryId | 'todas';
 
 /** Parte del tablero que pueden ocupar las palabras; por encima, la generación se vuelve frágil. */
 const LETTER_BUDGET = 0.6;
+const DENSE_LETTER_BUDGET = 0.8;
+export const MAX_WORDS = 25;
 
+/** Una palabra por cada 6,6 casillas: 15 en 10×10. Con más, a menudo no hay forma de colocarlas todas. */
 export function maxWordsForSize(size: number): number {
-  return Math.floor((size * size) / 9);
+  return Math.min(MAX_WORDS, Math.floor((size * size) / 6.6));
 }
 
 export interface PickWordsOptions {
@@ -52,7 +55,9 @@ export function pickWords(options: PickWordsOptions): Word[] {
   }
 
   // Si las palabras ocupan demasiado, se cambia la más larga por otra más corta.
-  const budget = Math.floor(size * size * LETTER_BUDGET);
+  // El presupuesto amplio solo se aplica a tableros densos, para no alterar los que ya existen (desafío diario).
+  const isDense = count > Math.floor((size * size) / 9);
+  const budget = Math.floor(size * size * (isDense ? DENSE_LETTER_BUDGET : LETTER_BUDGET));
   const used = (): number => chosen.reduce((sum, e) => sum + e.length, 0);
   while (chosen.length === count && used() > budget) {
     const longest = chosen.reduce((a, b) => (b.length > a.length ? b : a));

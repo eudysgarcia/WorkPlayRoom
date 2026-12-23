@@ -2,10 +2,8 @@ import { motion } from 'motion/react';
 import { useEffect } from 'react';
 import { useNow } from '../../hooks/useNow';
 import { playSound } from '../../services/sound';
-import { useRoom } from '../../stores/room';
 
-export function Countdown() {
-  const { startsAt, clockOffset } = useRoom();
+export function Countdown({ startsAt, clockOffset = 0 }: { startsAt: number | null; clockOffset?: number }) {
   const now = useNow(100);
   const left = startsAt === null ? 0 : Math.ceil((startsAt - now - clockOffset) / 1000);
   const label = left > 0 ? String(left) : '¡Ya!';

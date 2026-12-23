@@ -20,15 +20,15 @@ export function HomePage() {
           <p className="mx-auto mt-3 max-w-sm text-lg text-muted text-pretty md:mx-0">Sopa de letras entre amigos: las mismas palabras, un tablero distinto para cada quien.</p>
         </div>
         <div className="grid gap-4">
-          <LinkButton to="/crear" size="lg">Crear una sala</LinkButton>
+          <LinkButton to="/crear/sopa-boba" size="lg">Crear una sala</LinkButton>
           <div className="grid grid-cols-2 gap-4">
             <LinkButton to="/unirse" tone="coral" size="lg">Unirme</LinkButton>
-            <LinkButton to={unfinished ? '/solo/jugar' : '/solo'} tone="mango" size="lg">{unfinished ? 'Continuar' : 'Jugar solo'}</LinkButton>
+            <LinkButton to={unfinished ? '/sopa-boba/solo/jugar' : '/sopa-boba/solo'} tone="mango" size="lg">{unfinished ? 'Continuar' : 'Jugar solo'}</LinkButton>
           </div>
         </div>
         <nav aria-label="Más" className="flex flex-wrap justify-center gap-x-4 md:justify-start">
-          <Link to="/diario" className={secondary}><CalendarDays className="size-5" aria-hidden /> Desafío diario{dailyDone && ' · hecho'}</Link>
-          <Link to="/estadisticas" className={secondary}><ChartNoAxesColumn className="size-5" aria-hidden /> Estadísticas</Link>
+          <Link to="/sopa-boba/diario" className={secondary}><CalendarDays className="size-5" aria-hidden /> Desafío diario{dailyDone && ' · hecho'}</Link>
+          <Link to="/estadisticas/sopa-boba" className={secondary}><ChartNoAxesColumn className="size-5" aria-hidden /> Estadísticas</Link>
         </nav>
       </div>
     </div>

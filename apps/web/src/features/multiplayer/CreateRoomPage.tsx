@@ -1,23 +1,24 @@
 import { ROOM_NAME_MAX, roomNameSchema } from '@sopa/shared';
 import type { RoomConfig } from '@sopa/shared';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
-import { presetConfig } from '../../components/PuzzleFields';
+import { useNavigate, useParams } from 'react-router';
 import { Button, Card, INPUT } from '../../components/ui';
 import { api, ApiError } from '../../services/api';
 import { isMultiplayerConfigured } from '../../services/config';
 import { ensureSession } from '../../services/session';
 import { useProfile } from '../../stores/profile';
 import { toast } from '../../stores/toasts';
+import { asGameId, defaultRoomConfig, GAMES } from '../games';
 import { ProfileForm } from '../guest/ProfileForm';
 import { NotConfigured } from './NotConfigured';
 import { RoomConfigFields } from './RoomConfigFields';
 
 export function CreateRoomPage() {
   const navigate = useNavigate();
+  const { game } = useParams();
   const { confirmed, nickname } = useProfile();
   const [name, setName] = useState<string | null>(null);
-  const [config, setConfig] = useState<RoomConfig>(() => ({ ...presetConfig('media'), mode: 'race', durationSec: 180, maxPlayers: 8 }));
+  const [config, setConfig] = useState<RoomConfig>(() => defaultRoomConfig(asGameId(game) ?? 'sopa-boba'));
   const [busy, setBusy] = useState(false);
   if (!isMultiplayerConfigured) return <NotConfigured />;
 
@@ -45,7 +46,10 @@ export function CreateRoomPage() {
 
   return (
     <form className="mx-auto grid max-w-2xl gap-5" onSubmit={(e) => { e.preventDefault(); void create(); }}>
-      <h1 className="text-4xl">Crear una sala</h1>
+      <div>
+        <p className="mb-1 text-lg text-muted">{GAMES[config.game].name}</p>
+        <h1 className="text-4xl">Crear una sala</h1>
+      </div>
       <Card className="grid gap-6">
         <label>
           <span className="mb-2 block font-medium text-muted">Nombre de la sala</span>

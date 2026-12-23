@@ -1,0 +1,97 @@
+import { GAME_IDS, MAX_PLAYERS } from '@sopa/shared';
+import type { GameId, RoomConfig } from '@sopa/shared';
+import { categoryLabel, DEFAULT_CATEGORIES, DEFAULT_EXCLUDED, playableLetters } from '@sopa/stop-game-engine';
+import { difficultyLabel, presetConfig, themeLabel } from '../components/PuzzleFields';
+import { plural } from '../services/format';
+import { themeName } from '../stores/cruzao';
+
+export const APP_NAME = 'WorkPlayRoom';
+
+interface GameInfo {
+  readonly id: GameId;
+  readonly name: string;
+  readonly tagline: string;
+  /** Qué se cuenta al avanzar. */
+  readonly unit: readonly [one: string, many: string];
+  readonly status: 'available' | 'development' | 'soon';
+}
+
+/** Catálogo del panel. Un juego nuevo se añade aquí, en `GAME_IDS` y en `dealBoards` del backend. */
+export const GAMES: Readonly<Record<GameId, GameInfo>> = {
+  'sopa-boba': {
+    id: 'sopa-boba',
+    name: 'Sopa Boba',
+    tagline: 'Sopa de letras entre amigos: las mismas palabras, un tablero distinto para cada quien.',
+    unit: ['palabra', 'palabras'],
+    status: 'available',
+  },
+  suquika: {
+    id: 'suquika',
+    name: 'Suquika',
+    tagline: 'Sudoku con chispa: el mismo tablero para todos y solo tres vidas.',
+    unit: ['casilla', 'casillas'],
+    status: 'available',
+  },
+  cruzao: {
+    id: 'cruzao',
+    name: 'Cruzao',
+    tagline: 'Conecta las pistas, descubre las palabras y completa el tablero.',
+    unit: ['palabra', 'palabras'],
+    status: 'available',
+  },
+  termine: {
+    id: 'termine',
+    name: 'Termine',
+    tagline: 'Piensa rápido, encuentra respuestas y gana la ronda antes que los demás.',
+    unit: ['respuesta', 'respuestas'],
+    status: 'available',
+  },
+};
+
+export const GAME_LIST: readonly GameInfo[] = GAME_IDS.map((id) => GAMES[id]);
+
+export function asGameId(value: string | undefined): GameId | null {
+  return GAME_IDS.find((id) => id === value) ?? null;
+}
+
+export const countUnits = (game: GameId, n: number): string => plural(n, ...GAMES[game].unit);
+
+export function defaultRoomConfig(game: GameId, maxPlayers = MAX_PLAYERS): RoomConfig {
+  switch (game) {
+    case 'sopa-boba': return { game, ...presetConfig('media'), mode: 'race', durationSec: 180, maxPlayers };
+    case 'suquika': return { game, difficulty: 'facil', mode: 'race', durationSec: 600, maxPlayers };
+    case 'cruzao': return { game, difficulty: 'facil', theme: 'todos', mode: 'race', durationSec: 300, maxPlayers };
+    case 'termine': return { game, mode: 'score', categories: [...DEFAULT_CATEGORIES], rounds: 5, durationSec: 90, graceSec: 10, excluded: DEFAULT_EXCLUDED, maxPlayers };
+  }
+}
+
+const modeLabel = (config: RoomConfig): string => (config.mode === 'race' ? 'Carrera' : 'Puntuación');
+
+export function configRows(config: RoomConfig): [label: string, value: string][] {
+  if (config.game === 'termine') {
+    return [
+      ['Juego', GAMES.termine.name],
+      ['Rondas', config.durationSec === 0 ? `${config.rounds}, sin tiempo` : `${config.rounds} de ${config.durationSec} s`],
+      ['Categorías', config.categories.map(categoryLabel).join(', ')],
+      ['Puntos', 'Los pone la sala: 0, 25, 50 o 100'],
+      ['Tras «¡Terminé!»', config.durationSec === 0 ? 'Conteo del 1 al 10' : config.graceSec === 0 ? 'Se cierra al momento' : `${config.graceSec} s más`],
+      ['Letras', `${playableLetters(config.categories, config.excluded).length} en juego`],
+    ];
+  }
+  return [
+    ['Juego', GAMES[config.game].name],
+    ['Modalidad', config.mode === 'race' ? 'Carrera' : `Puntuación, ${config.durationSec / 60} min`],
+    ['Dificultad', difficultyLabel(config.difficulty)],
+    ...(config.game === 'sopa-boba'
+      ? ([['Tema', themeLabel(config.theme)], ['Tablero', `${config.size}×${config.size}, ${config.wordCount} palabras`]] as [string, string][])
+      : config.game === 'cruzao' ? ([['Tema', themeName(config.theme)]] as [string, string][]) : []),
+  ];
+}
+
+export function configLine(config: RoomConfig): string {
+  if (config.game === 'termine') return [GAMES.termine.name, config.durationSec === 0 ? `${config.rounds} rondas sin tiempo` : `${config.rounds} rondas de ${config.durationSec} s`].join(' · ');
+  const parts = [GAMES[config.game].name, modeLabel(config), difficultyLabel(config.difficulty)];
+  if (config.game === 'sopa-boba') parts.push(themeLabel(config.theme));
+  if (config.game === 'cruzao') parts.push(themeName(config.theme));
+  return parts.join(' · ');
+}

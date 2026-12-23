@@ -22,7 +22,7 @@ export function SoloSetupPage() {
     const seconds = kind === 'timed' ? timedLimit : classicLimit;
     try {
       start(kind, config, seconds > 0 ? seconds * 1000 : null);
-      void navigate('/solo/jugar');
+      void navigate('/sopa-boba/solo/jugar');
     } catch (error) {
       if (!(error instanceof EngineError)) throw error;
       toast(error.message, 'bad');
@@ -35,7 +35,7 @@ export function SoloSetupPage() {
       {game && (
         <Card className="flex flex-wrap items-center justify-between gap-3">
           <p className="font-medium">Tienes una partida a medias.</p>
-          <LinkButton to="/solo/jugar" tone="mango">Continuar</LinkButton>
+          <LinkButton to="/sopa-boba/solo/jugar" tone="mango">Continuar</LinkButton>
         </Card>
       )}
       <Card className="grid gap-6">

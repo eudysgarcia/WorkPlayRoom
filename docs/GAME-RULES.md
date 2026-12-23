@@ -1,4 +1,6 @@
-# Reglas del juego
+# Reglas de los juegos
+
+# Sopa Boba
 
 ## Tablero
 
@@ -13,7 +15,7 @@ En el tablero no hay tildes ni diéresis (ÁRBOL → ARBOL). La Ñ es una letra 
 | Difícil | 12×12 | 12 | Las anteriores, ← ↑ |
 | Experto | 15×15 | 20 | Las ocho |
 
-A tu gusto: de 8×8 a 15×15, al menos dos direcciones y hasta una palabra por cada nueve casillas.
+A tu gusto: de 8×8 a 15×15, al menos dos direcciones y hasta una palabra por cada 6,6 casillas (15 en 10×10), con un máximo de 25.
 
 ## Puntos
 
@@ -30,7 +32,7 @@ A tu gusto: de 8×8 a 15×15, al menos dos direcciones y hasta una palabra por c
 - **Contrarreloj:** 3, 5 o 10 minutos. Al completar un tablero aparece otro.
 - **Desafío diario:** el mismo tablero para todos según la fecha del dispositivo, con un solo intento por navegador.
 
-## En sala
+## En sala (todos los juegos)
 
 - **Carrera:** gana quien complete primero. Los demás siguen hasta que solo falte una persona o hasta los 20 minutos.
 - **Puntuación:** gana quien sume más al acabar el tiempo. A igualdad, quien los alcanzó antes. Si persiste, comparten posición.
@@ -40,3 +42,94 @@ En ambas modalidades, cuando solo falta una persona por completar su tablero y l
 Quien sale o pasa 60 segundos sin conexión queda como abandonado, detrás de los demás. Quien ya completó su tablero conserva su resultado.
 
 El anfitrión configura, expulsa e inicia. Si se va, pasa el mando a otra persona. La revancha la pide cualquiera y la acepta el anfitrión; usa tableros y palabras nuevos.
+
+# Suquika
+
+Sudoku clásico de 9×9. Todos los tableros tienen una sola solución y se resuelven razonando, sin probar suerte.
+
+| Nivel | Pistas | Técnica más avanzada que exige |
+|---|---:|---|
+| Fácil | 42 | Casilla o sitio único |
+| Media | 33 | Casilla o sitio único |
+| Difícil | hasta 30 | Candidatos alineados, línea y bloque, parejas |
+| Experto | hasta 28 | Tríos, X-Wing |
+| Extremo | hasta 28 | XY-Wing, pez espada |
+
+## Tres vidas
+
+- Cada número que no coincide con la solución gasta una vida. Al tercer error se acaba.
+- Borrar o deshacer no la devuelve; repetir el mismo número en la misma casilla no gasta otra.
+- Las notas y las pistas no gastan vidas.
+- En solitario se puede elegir ver los errores al verificar: se cobran entonces, o al llenar el tablero.
+
+## En solitario
+
+**Individual** se puede dejar y retomar; su reloj solo corre con la partida a la vista. **Contrarreloj** (3, 5 o 10 minutos) empieza tras la cuenta atrás y no se detiene.
+
+Hay tres pistas por partida: anotar candidatos (−5 % de la base), explicar el siguiente paso (−10 %) o revelar la casilla (−20 %).
+
+La puntuación (versión 1) parte de 500, 900, 1500, 2400 o 3500 según el nivel. Suma hasta un 50 % por tiempo, 5 puntos por cada acierto de la mejor racha, un 20 % sin errores y un 10 % sin pistas; cada error resta un 15 %. Sin completar solo cuenta el avance, hasta un 30 %.
+
+## En sala
+
+Todos reciben el mismo tablero y ven el avance de los demás, nunca sus números. En sala los errores se muestran siempre al momento y no hay pistas.
+
+- **Carrera:** gana quien complete primero. Quien se queda sin vidas va detrás de quien sigue en pie; si solo queda una persona en pie, gana. Límite de 60 minutos.
+- **Puntuación** (5, 10 o 15 minutos): 10 puntos por casilla. Quien se queda sin vidas conserva sus puntos.
+
+# Cruzao
+
+Crucigrama en español. Las tildes no se escriben; la Ñ es una letra propia.
+
+| Nivel | Tablero máximo | Palabras |
+|---|---|---:|
+| Fácil | 9×9 | 7–8 |
+| Media | 11×11 | 11–13 |
+| Difícil | 13×13 | 15–18 |
+
+## En solitario
+
+**Individual** se puede dejar y retomar. **Contrarreloj** dura 3, 5 o 10 minutos.
+
+Las ayudas restan puntos: comprobar la palabra (−10), revelar una letra (−20) o resolver la palabra (−50, y esa palabra no puntúa).
+
+La puntuación (versión 1) da 10 puntos por letra de cada palabra resuelta, multiplicados por 1, 1,5 o 2 según el nivel. Al completar el tablero suma 200 por ese mismo factor, hasta un 50 % por rapidez y un 20 % si no hubo ayudas.
+
+## En sala
+
+Mismo crucigrama para todos, cada quien en su tablero y sin ayudas. La palabra se comprueba al llenarla y, si es correcta, vale 10 puntos por letra.
+
+- **Carrera:** gana quien lo complete primero. Límite de 40 minutos.
+- **Puntuación:** 3, 5 o 10 minutos.
+
+## Reto diario
+
+Dificultad media, sin ayudas y un intento. Cambia a medianoche UTC. El reloj no se detiene. Ordena por puntos y, a igualdad, por tiempo.
+
+# Termine
+
+Sale una letra y hay que escribir una respuesta por categoría que empiece por ella. Las tildes y las mayúsculas dan igual.
+
+El juego no juzga si una respuesta existe ni si encaja en su categoría: eso lo decide la gente. Cada respuesta vale 0, 25, 50 o 100 puntos.
+
+## En solitario
+
+De 3 a 10 categorías, sin tiempo o en 60, 90 o 120 segundos. Al cerrar la hoja, cada quien se pone los puntos. De entrada, lo que empieza por la letra trae 100.
+
+## En sala
+
+De 3, 5 o 8 rondas. El anfitrión elige categorías (también inventadas), letras y ritmo.
+
+1. Todos escriben a la vez. Nadie ve las respuestas ajenas.
+2. Quien llena su hoja puede pulsar «¡Terminé!».
+   - **Sin tiempo:** empieza un conteo del 1 al 10 y, al llegar a 10, se cierra la ronda.
+   - **Con tiempo** (60, 90 o 120 s): a los demás les quedan 0, 5 o 10 segundos.
+3. «No se me ocurre más» cierra la hoja propia con huecos y no inicia el conteo. Si todos cierran la suya, acaba la ronda. Una ronda sin tiempo en la que nadie termina se cierra a los 10 minutos.
+4. La sala puntúa. Cualquiera pone o cambia los puntos de cualquier respuesta, y se ve quién los puso. La pantalla avisa si una respuesta se repite o no empieza por la letra, pero no le quita puntos.
+5. La ronda se cierra cuando todo está puntuado y todos pulsan «De acuerdo». Cambiar un punto anula los acuerdos ya dados. A los 5 minutos se cierra sola, y lo que quede sin puntuar vale 0.
+
+Las letras no se repiten. Gana quien sume más; los empates comparten posición.
+
+## Reto diario
+
+Una letra y seis categorías iguales para todos, 90 segundos y un intento. Como no hay nadie que puntúe, cada respuesta distinta que empieza por la letra vale 100. A igualdad, gana quien acabe antes.

@@ -1,8 +1,13 @@
-# Sopa Boba
+# WorkPlayRoom
 
 **[Jugar](https://eudysgarcia.github.io/SopaBoba/)**
 
-Sopa de letras en español para jugar en solitario o en salas privadas de 2 a 8 personas, en tiempo real y sin registro. En cada sala todos buscan las mismas palabras, pero cada quien recibe un tablero distinto y de dificultad equivalente.
+Juegos rápidos para la pausa, en solitario o en salas privadas de 2 a 8 personas, en tiempo real y sin registro.
+
+- **Sopa Boba:** sopa de letras. Todos buscan las mismas palabras, cada quien en un tablero distinto y de dificultad equivalente.
+- **Suquika:** sudoku con tres vidas, cinco niveles, notas, pistas y contrarreloj. En sala todos juegan el mismo tablero.
+- **Cruzao:** crucigrama con pistas revisadas a mano, tres niveles, seis temas, ayudas, contrarreloj y reto diario con ranking.
+- **Termine:** una letra, varias categorías y poco tiempo. Quien acaba grita «¡Terminé!» y la sala decide entre todos cuánto vale cada respuesta. También con reto diario.
 
 ## Empezar
 
@@ -29,7 +34,10 @@ No hace falta cuenta de Cloudflare: el backend y su base de datos corren en loca
 
 | Ruta | Contenido |
 |---|---|
-| `packages/engine` | Motor: diccionario, generación, dificultad y equidad. Sin dependencias |
+| `packages/engine` | Motor de Sopa Boba: diccionario, generación, dificultad y equidad. Sin dependencias |
+| `packages/sudoku-engine` | Motor de Suquika: generador, técnicas, dificultad, notas y puntuación. Solo toma del anterior el generador de números al azar |
+| `packages/crossword-engine` | Motor de Cruzao: banco de palabras y pistas, colocación, validación y puntuación |
+| `packages/stop-game-engine` | Motor de Termine: categorías, letras, ejemplos y recuento |
 | `packages/shared` | Contrato entre web y backend: esquemas, eventos y constantes |
 | `apps/web` | React, Vite y Tailwind. Se publica en GitHub Pages |
 | `apps/backend` | Cloudflare Workers, Durable Objects y D1 |

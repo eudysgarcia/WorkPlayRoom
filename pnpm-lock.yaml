@@ -175,12 +175,21 @@ importers:
       '@sopa/backend':
         specifier: workspace:*
         version: link:apps/backend
+      '@sopa/crossword-engine':
+        specifier: workspace:*
+        version: link:packages/crossword-engine
       '@sopa/engine':
         specifier: workspace:*
         version: link:packages/engine
       '@sopa/shared':
         specifier: workspace:*
         version: link:packages/shared
+      '@sopa/stop-game-engine':
+        specifier: workspace:*
+        version: link:packages/stop-game-engine
+      '@sopa/sudoku-engine':
+        specifier: workspace:*
+        version: link:packages/sudoku-engine
       '@sopa/web':
         specifier: workspace:*
         version: link:apps/web
@@ -238,12 +247,21 @@ importers:
 
   apps/backend:
     dependencies:
+      '@sopa/crossword-engine':
+        specifier: workspace:*
+        version: link:../../packages/crossword-engine
       '@sopa/engine':
         specifier: workspace:*
         version: link:../../packages/engine
       '@sopa/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@sopa/stop-game-engine':
+        specifier: workspace:*
+        version: link:../../packages/stop-game-engine
+      '@sopa/sudoku-engine':
+        specifier: workspace:*
+        version: link:../../packages/sudoku-engine
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -266,12 +284,21 @@ importers:
       '@fontsource-variable/rubik':
         specifier: ^5.3.1
         version: 5.3.1
+      '@sopa/crossword-engine':
+        specifier: workspace:*
+        version: link:../../packages/crossword-engine
       '@sopa/engine':
         specifier: workspace:*
         version: link:../../packages/engine
       '@sopa/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@sopa/stop-game-engine':
+        specifier: workspace:*
+        version: link:../../packages/stop-game-engine
+      '@sopa/sudoku-engine':
+        specifier: workspace:*
+        version: link:../../packages/sudoku-engine
       lucide-react:
         specifier: ^1.95.0
         version: 1.95.0(@types/react@19.3.4)(react@19.3.1)
@@ -316,6 +343,16 @@ importers:
         specifier: ^8.4.5
         version: 8.4.5(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)
 
+  packages/crossword-engine:
+    dependencies:
+      '@sopa/engine':
+        specifier: workspace:*
+        version: link:../engine
+    devDependencies:
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+
   packages/engine:
     devDependencies:
       typescript:
@@ -324,12 +361,41 @@ importers:
 
   packages/shared:
     dependencies:
+      '@sopa/crossword-engine':
+        specifier: workspace:*
+        version: link:../crossword-engine
       '@sopa/engine':
         specifier: workspace:*
         version: link:../engine
+      '@sopa/stop-game-engine':
+        specifier: workspace:*
+        version: link:../stop-game-engine
+      '@sopa/sudoku-engine':
+        specifier: workspace:*
+        version: link:../sudoku-engine
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+    devDependencies:
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+
+  packages/stop-game-engine:
+    dependencies:
+      '@sopa/engine':
+        specifier: workspace:*
+        version: link:../engine
+    devDependencies:
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+
+  packages/sudoku-engine:
+    dependencies:
+      '@sopa/engine':
+        specifier: workspace:*
+        version: link:../engine
     devDependencies:
       typescript:
         specifier: 6.0.3

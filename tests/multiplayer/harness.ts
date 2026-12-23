@@ -1,7 +1,7 @@
 import { findOccurrences } from '@sopa/engine';
 import { DIFFICULTY_PRESETS, PROTOCOL_VERSION, WS_AUTH_PREFIX, WS_SUBPROTOCOL } from '@sopa/shared';
 import type {
-  ClientEventType, ClientPayload, PlayerGameView, RoomConfig, ServerEvent, ServerEventMap, ServerEventType, SessionResponse,
+  ClientEventType, ClientPayload, PlayerGameView, RoomConfig, ServerEvent, SopaGameView, SopaRoomConfig, SuquikaGameView, ServerEventMap, ServerEventType, SessionResponse,
 } from '@sopa/shared';
 import { execFile, spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
@@ -126,14 +126,14 @@ export class TestServer {
     return (await res.json()) as SessionResponse;
   }
 
-  async createRoom(token: string, config: Partial<RoomConfig> = {}): Promise<string> {
-    const res = await this.api('POST', '/api/rooms', { name: 'Sala de prueba', config: roomConfig(config) }, token);
+  async createRoom(token: string, config: TestConfig = {}): Promise<string> {
+    const res = await this.api('POST', '/api/rooms', { name: 'Sala de prueba', config: config.game && config.game !== 'sopa-boba' ? config : roomConfig(config) }, token);
     if (res.status !== 201) throw new Error(`sala: ${res.status} ${await res.text()}`);
     return ((await res.json()) as { code: string }).code;
   }
 
   /** Crea la sala y mete a `count` jugadores ya listos. */
-  async lobby(count: number, config: Partial<RoomConfig> = {}): Promise<{ code: string; players: TestPlayer[] }> {
+  async lobby(count: number, config: TestConfig = {}): Promise<{ code: string; players: TestPlayer[] }> {
     const sessions = await Promise.all(Array.from({ length: count }, (_, i) => this.session(`Jugador ${i + 1}`, i)));
     const host = sessions[0];
     if (!host) throw new Error('sin anfitrión');
@@ -147,10 +147,17 @@ export class TestServer {
   }
 }
 
-export function roomConfig(overrides: Partial<RoomConfig> = {}): RoomConfig {
+type TestConfig = Partial<SopaRoomConfig> | Exclude<RoomConfig, SopaRoomConfig>;
+
+export function sopaView(view: PlayerGameView): SopaGameView {
+  if (view.game !== 'sopa-boba') throw new Error('no es Sopa Boba');
+  return view;
+}
+
+export function roomConfig(overrides: Partial<SopaRoomConfig> = {}): SopaRoomConfig {
   const { size, wordCount, directions } = DIFFICULTY_PRESETS.facil;
   return {
-    mode: 'race', difficulty: 'facil', theme: 'todas', size, wordCount, directions: [...directions], durationSec: 180, maxPlayers: 8,
+    game: 'sopa-boba', mode: 'race', difficulty: 'facil', theme: 'todas', size, wordCount, directions: [...directions], durationSec: 180, maxPlayers: 8,
     ...overrides,
   };
 }
@@ -160,7 +167,10 @@ export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeou
 export class TestPlayer {
   readonly events: ServerEvent[] = [];
   room: ServerEventMap['room:update']['room'] | null = null;
-  game: PlayerGameView | null = null;
+  game: SopaGameView | null = null;
+  sudoku: SuquikaGameView | null = null;
+  /** La partida tal como llega, sea del juego que sea. */
+  view: PlayerGameView | null = null;
   closeCode: number | null = null;
   private nextSelection = 1;
   private constructor(readonly ws: WebSocket, readonly session: SessionResponse) {}
@@ -195,7 +205,12 @@ export class TestPlayer {
     if (text === 'pong') return;
     const event = JSON.parse(text) as ServerEvent;
     if (event.type === 'room:update' || event.type === 'session:resume') this.room = event.payload.room;
-    if (event.type === 'game:start' || event.type === 'session:resume') this.game = event.payload.game;
+    if (event.type === 'game:start' || event.type === 'game:view' || event.type === 'session:resume') {
+      const { game } = event.payload;
+      this.view = game;
+      this.game = game?.game === 'sopa-boba' ? game : null;
+      this.sudoku = game?.game === 'suquika' ? game : null;
+    }
     this.events.push(event);
   }
 

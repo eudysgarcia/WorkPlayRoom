@@ -17,4 +17,28 @@ Qué debe cumplir el producto y dónde se comprueba.
 | 15 | Web bajo un subdirectorio, como en GitHub Pages | Todas las E2E |
 | 16 | Backend en Cloudflare | E2E contra el sitio publicado (`E2E_BASE_URL`) |
 
-Fuera del alcance actual: cuentas, chat libre, otros idiomas y clasificación diaria en línea (las tablas ya existen).
+## Suquika
+
+| Criterio | Prueba |
+|---|---|
+| Tableros válidos, con una sola solución, en cinco niveles verificables | `unit/sudoku` |
+| Cada técnica declarada aparece y nunca descarta la respuesta | `unit/sudoku` |
+| Notas, deshacer, borrar, pistas y recuperación | `unit/sudoku`, `e2e/suquika` |
+| Tres vidas, sin cobrar dos veces el mismo error | `unit/room`, `e2e/suquika` |
+| Contrarreloj | `e2e/suquika` |
+| Duelo y sala: mismo tablero, reconexión, resultados en el servidor | `unit/room`, `multiplayer/suquika`, `e2e/suquika` |
+| Cabe en móvil, tableta y escritorio; teclado | `e2e/layout`, `e2e/suquika` |
+
+## Cruzao y Termine
+
+| Criterio | Prueba |
+|---|---|
+| Crucigramas válidos en cada nivel y tema | `unit/crossword` |
+| Escribir, deshacer, ayudas, recarga y contrarreloj | `e2e/cruzao-termine` |
+| Letras, y ninguna respuesta invalidada por una lista | `unit/stop-game` |
+| Fases, conteo a diez, puntos puestos por la sala, mensajes tardíos o repetidos y desconexión | `unit/rounds`, `multiplayer/rounds` |
+| Ni soluciones ni respuestas ajenas antes de tiempo | `unit/rounds`, `multiplayer/rounds` |
+| Reto diario con un intento y ranking | `multiplayer/rounds`, `e2e/cruzao-termine` |
+| Cabe en móvil, tableta y escritorio | `e2e/layout` |
+
+Fuera del alcance actual: cuentas, chat libre, otros idiomas y clasificación diaria en línea de Sopa Boba y Suquika.

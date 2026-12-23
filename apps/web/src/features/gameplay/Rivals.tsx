@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Avatar } from '../../components/Avatar';
 import { BobaCup } from '../../components/BobaCup';
 import { useRoom } from '../../stores/room';
+import { countUnits } from '../games';
 
 export function Rivals({ room, total }: { room: RoomView; total: number }) {
   const { you, reactions } = useRoom();
@@ -18,10 +19,16 @@ export function Rivals({ room, total }: { room: RoomView; total: number }) {
           <div className="min-w-0 flex-1">
             <p className="max-w-24 truncate text-sm font-medium lg:max-w-none lg:text-base">{p.nickname}</p>
             <p className={`text-sm ${p.status === 'finished' ? 'text-matcha-text' : p.connected ? 'text-muted' : 'text-coral-text'}`}>
-              {p.status === 'abandoned' ? 'Se fue' : p.status === 'finished' ? '¡Terminó!' : !p.connected ? 'Reconectando…' : showScore ? `${p.score} puntos` : `${p.found} de ${total}`}
+              {p.status === 'abandoned' ? 'Se fue' : p.status === 'out' ? 'Sin vidas' : p.status === 'finished' ? '¡Terminó!' : !p.connected ? 'Reconectando…' : showScore ? `${p.score} puntos` : `${p.found} de ${total}`}
             </p>
           </div>
-          <BobaCup value={p.found} total={total} height={44} />
+          {room.config.game === 'sopa-boba'
+            ? <BobaCup value={p.found} total={total} height={44} />
+            : (
+              <span role="img" aria-label={`${p.found} de ${countUnits(room.config.game, total)}`} className="flex h-10 w-2.5 items-end overflow-hidden rounded-full bg-sunken">
+                <span className="w-full rounded-full bg-pea transition-[height] duration-500" style={{ height: `${(p.found / total) * 100}%` }} />
+              </span>
+            )}
           <AnimatePresence>
             {reactions.filter((r) => r.playerId === p.id).map((r) => (
               <motion.span key={r.id} aria-hidden className="absolute left-6 top-0 text-3xl" initial={{ y: 6, scale: 0.4, opacity: 0 }} animate={{ y: -8, scale: 1, opacity: 1 }} exit={{ y: -30, opacity: 0 }}>{r.emoji}</motion.span>

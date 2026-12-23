@@ -1,18 +1,22 @@
-import { CATEGORIES, DIRECTIONS, MAX_BOARD_SIZE, maxWordsForSize, MIN_BOARD_SIZE } from '@sopa/engine';
+import { CATEGORIES, DIRECTIONS, MAX_BOARD_SIZE, MAX_WORDS, maxWordsForSize, MIN_BOARD_SIZE } from '@sopa/engine';
 import type { CategoryId } from '@sopa/engine';
+import { CROSSWORD_LEVELS, CROSSWORD_THEMES } from '@sopa/crossword-engine';
+import type { CrosswordThemeId } from '@sopa/crossword-engine';
+import { ANSWER_MAX, CATEGORY_MAX, LETTERS, MAX_CATEGORIES, MIN_CATEGORIES, normalizeStopAnswer, playableLetters } from '@sopa/stop-game-engine';
+import { SUDOKU_LEVELS } from '@sopa/sudoku-engine';
 import { z } from 'zod';
 import {
-  AVATAR_COUNT, MAX_PLAYERS, MIN_PLAYERS, NICKNAME_MAX, REACTIONS, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH,
-  ROOM_NAME_MAX, SCORE_DURATIONS,
+  AVATAR_COUNT, GAME_IDS, MAX_PLAYERS, MIN_PLAYERS, NICKNAME_MAX, REACTIONS, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH,
+  ROOM_NAME_MAX, SCORE_DURATIONS, SUQUIKA_DURATIONS, TERMINE_DURATIONS, TERMINE_GRACES, TERMINE_ROUNDS,
 } from '../constants';
 
 /** Texto corto visible: sin caracteres de control ni invisibles y con espacios colapsados. */
-const visibleText = (max: number) =>
+const visibleText = (max: number, min = 1) =>
   z
     .string()
     .max(max * 4)
     .transform((s) => s.normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim())
-    .pipe(z.string().min(1).max(max));
+    .pipe(z.string().min(min).max(max));
 
 export const nicknameSchema = visibleText(NICKNAME_MAX);
 export const roomNameSchema = visibleText(ROOM_NAME_MAX);
@@ -35,19 +39,84 @@ export const puzzleConfigSchema = z
     difficulty: difficultySchema,
     theme: themeSchema,
     size: z.number().int().min(MIN_BOARD_SIZE).max(MAX_BOARD_SIZE),
-    wordCount: z.number().int().min(3).max(25),
+    wordCount: z.number().int().min(3).max(MAX_WORDS),
     directions: directionsSchema,
   })
   .refine((c) => c.wordCount <= maxWordsForSize(c.size), 'Demasiadas palabras para ese tamaño');
 export type PuzzleConfig = z.infer<typeof puzzleConfigSchema>;
 
-export const roomConfigSchema = puzzleConfigSchema.safeExtend({
-  mode: z.enum(['race', 'score']),
+export const gameIdSchema = z.enum(GAME_IDS);
+const modeSchema = z.enum(['race', 'score']);
+export type GameMode = z.infer<typeof modeSchema>;
+const maxPlayersSchema = z.number().int().min(MIN_PLAYERS).max(MAX_PLAYERS);
+
+export const sopaRoomConfigSchema = puzzleConfigSchema.safeExtend({
+  game: z.literal('sopa-boba'),
+  mode: modeSchema,
   durationSec: z.literal(SCORE_DURATIONS),
-  maxPlayers: z.number().int().min(MIN_PLAYERS).max(MAX_PLAYERS),
+  maxPlayers: maxPlayersSchema,
 });
-export type RoomConfig = z.infer<typeof roomConfigSchema>;
-export type GameMode = RoomConfig['mode'];
+export type SopaRoomConfig = z.infer<typeof sopaRoomConfigSchema>;
+
+export const suquikaRoomConfigSchema = z.object({
+  game: z.literal('suquika'),
+  difficulty: z.enum(SUDOKU_LEVELS),
+  mode: modeSchema,
+  durationSec: z.literal(SUQUIKA_DURATIONS),
+  maxPlayers: maxPlayersSchema,
+});
+export type SuquikaRoomConfig = z.infer<typeof suquikaRoomConfigSchema>;
+
+const crosswordThemeIds = CROSSWORD_THEMES.map((t) => t.id) as [CrosswordThemeId, ...CrosswordThemeId[]];
+export const cruzaoRoomConfigSchema = z.object({
+  game: z.literal('cruzao'),
+  difficulty: z.enum(CROSSWORD_LEVELS),
+  theme: z.enum(['todos', ...crosswordThemeIds]),
+  mode: modeSchema,
+  durationSec: z.literal(SCORE_DURATIONS),
+  maxPlayers: maxPlayersSchema,
+});
+export type CruzaoRoomConfig = z.infer<typeof cruzaoRoomConfigSchema>;
+
+/** Identificadores conocidos o nombres inventados por la sala. */
+export const stopCategoriesSchema = z
+  .array(visibleText(CATEGORY_MAX))
+  .min(MIN_CATEGORIES)
+  .max(MAX_CATEGORIES)
+  .refine((c) => new Set(c.map(normalizeStopAnswer)).size === c.length, 'Categorías repetidas');
+
+export const termineRoomConfigSchema = z
+  .object({
+    game: z.literal('termine'),
+    mode: z.literal('score'),
+    categories: stopCategoriesSchema,
+    rounds: z.literal(TERMINE_ROUNDS),
+    durationSec: z.literal(TERMINE_DURATIONS),
+    graceSec: z.literal(TERMINE_GRACES),
+    /** Letras que no pueden salir, juntas en un texto. */
+    excluded: z.string().max(LETTERS.length).regex(/^[A-ZÑ]*$/),
+    maxPlayers: maxPlayersSchema,
+  })
+  .refine((c) => playableLetters(c.categories, c.excluded).length >= c.rounds, 'Quedan pocas letras para esas rondas');
+export type TermineRoomConfig = z.infer<typeof termineRoomConfigSchema>;
+
+/** Hoja de respuestas: una por categoría, vacía si falta. */
+export const answersSchema = z.array(visibleText(ANSWER_MAX, 0)).max(MAX_CATEGORIES);
+
+export const dailySubmitSchema = z.object({
+  day: z.iso.date(),
+  answers: z.array(visibleText(ANSWER_MAX, 0)).max(40),
+});
+
+export type RoomConfig = SopaRoomConfig | SuquikaRoomConfig | CruzaoRoomConfig | TermineRoomConfig;
+/** Las pestañas abiertas antes de WorkPlayRoom no envían `game`: solo existía Sopa Boba. */
+export function withGame(config: unknown): unknown {
+  return typeof config === 'object' && config !== null && !('game' in config) ? { game: 'sopa-boba', ...config } : config;
+}
+export const roomConfigSchema = z.preprocess(
+  withGame,
+  z.discriminatedUnion('game', [sopaRoomConfigSchema, suquikaRoomConfigSchema, cruzaoRoomConfigSchema, termineRoomConfigSchema]),
+);
 
 export const roomCodeSchema = z
   .string()

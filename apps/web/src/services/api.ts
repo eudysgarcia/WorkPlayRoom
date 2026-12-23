@@ -1,5 +1,5 @@
 import { ERROR_MESSAGES } from '@sopa/shared';
-import type { CreateRoomInput, ErrorCode, MultiplayerStats, Profile, RoomPreview, SessionResponse } from '@sopa/shared';
+import type { DailyGame, DailyRanking, DailyStart, DailySubmit, GameId, CreateRoomInput, ErrorCode, MultiplayerStats, Profile, RoomPreview, SessionResponse } from '@sopa/shared';
 import { config } from './config';
 
 export type ApiErrorCode = ErrorCode | 'NETWORK';
@@ -41,5 +41,8 @@ export const api = {
   updateSession: (token: string, profile: Profile) => request<Profile>('PUT', '/api/session', { token, body: profile }),
   createRoom: (token: string, input: CreateRoomInput) => request<{ code: string }>('POST', '/api/rooms', { token, body: input }),
   previewRoom: (code: string, token?: string) => request<RoomPreview>('GET', `/api/rooms/${encodeURIComponent(code)}`, { token }),
-  stats: (token: string) => request<MultiplayerStats>('GET', '/api/me/stats', { token }),
+  dailyRanking: (game: DailyGame, token?: string) => request<DailyRanking>('GET', `/api/daily/${game}`, { token }),
+  dailyStart: (game: DailyGame, token: string) => request<DailyStart>('POST', `/api/daily/${game}/start`, { token, body: {} }),
+  dailySubmit: (game: DailyGame, token: string, body: { day: string; answers: string[] }) => request<DailySubmit>('POST', `/api/daily/${game}/submit`, { token, body }),
+  stats: (token: string, game: GameId) => request<MultiplayerStats>('GET', `/api/me/stats?game=${game}`, { token }),
 };

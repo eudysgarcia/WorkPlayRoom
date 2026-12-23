@@ -1,10 +1,13 @@
+import type { CrosswordView } from '@sopa/crossword-engine';
 import type { Cell, Word } from '@sopa/engine';
+import type { StopPoints } from '@sopa/stop-game-engine';
 import type { GameMode, RoomConfig } from '../schemas';
 
 export const ROOM_STATUSES = ['WAITING', 'READY', 'COUNTDOWN', 'PLAYING', 'FINISHED', 'CANCELLED'] as const;
 export type RoomStatus = (typeof ROOM_STATUSES)[number];
 
-export type PlayerStatus = 'active' | 'finished' | 'abandoned';
+/** `out`: agotó sus oportunidades de error. */
+export type PlayerStatus = 'active' | 'finished' | 'out' | 'abandoned';
 
 /** Lo que cualquier participante puede ver de los demás. Nunca incluye tableros ni posiciones. */
 export interface PlayerView {
@@ -31,6 +34,8 @@ export interface ResultRow {
   elapsedMs: number;
   completed: boolean;
   abandoned: boolean;
+  /** Agotó sus oportunidades de error. */
+  out: boolean;
 }
 
 export type FinishReason = 'completed' | 'time' | 'abandoned';
@@ -62,19 +67,92 @@ export interface FoundWord {
   points: number;
 }
 
-/** El tablero propio: letras y lista de palabras, sin la solución. */
-export interface PlayerGameView {
+interface GameViewBase {
   gameId: string;
   mode: GameMode;
-  size: number;
-  rows: readonly string[];
-  words: readonly Word[];
   startedAt: number;
   endsAt: number;
-  found: FoundWord[];
   score: number;
   finishedElapsedMs: number | null;
 }
+
+/** El tablero propio: letras y lista de palabras, sin la solución. */
+export interface SopaGameView extends GameViewBase {
+  game: 'sopa-boba';
+  size: number;
+  rows: readonly string[];
+  words: readonly Word[];
+  found: FoundWord[];
+}
+
+export interface PlacedDigit {
+  /** De 0 a 80, fila a fila. */
+  cell: number;
+  digit: number;
+}
+
+/** El sudoku propio, sin la solución. */
+export interface SuquikaGameView extends GameViewBase {
+  game: 'suquika';
+  /** 81 cifras; `0` es una casilla por resolver. */
+  puzzle: string;
+  placed: PlacedDigit[];
+  /** Entradas equivocadas: cada una consumió una oportunidad y repetirla no gasta otra. */
+  missed: PlacedDigit[];
+}
+
+export interface SolvedWord {
+  /** `id` de la entrada. */
+  entry: number;
+  answer: string;
+}
+
+/** El crucigrama propio. Solo lleva las respuestas de las palabras que ya resolvió. */
+export interface CruzaoGameView extends GameViewBase {
+  game: 'cruzao';
+  puzzle: CrosswordView;
+  solved: SolvedWord[];
+}
+
+/** `letter`: se anuncia la letra. `closing`: alguien terminó. `review`: la sala puntúa cada respuesta. */
+export type StopPhase = 'letter' | 'writing' | 'closing' | 'review' | 'scores';
+
+export interface SheetAnswer {
+  text: string;
+  /** `null` mientras nadie la haya puntuado. Una respuesta en blanco vale siempre 0. */
+  points: StopPoints | null;
+  /** Quién puso esos puntos. */
+  markedBy: string | null;
+}
+
+export interface StopSheet {
+  playerId: string;
+  nickname: string;
+  avatar: number;
+  answers: SheetAnswer[];
+}
+
+export interface TermineGameView extends GameViewBase {
+  game: 'termine';
+  /** Desde 1. */
+  round: number;
+  rounds: number;
+  phase: StopPhase;
+  letter: string;
+  phaseEndsAt: number;
+  categories: string[];
+  /** Solo las propias, hasta que se cierra la ronda. */
+  answers: string[];
+  stoppedBy: string | null;
+  /** Quienes ya cerraron su hoja. */
+  done: string[];
+  /** Quienes ya quieren pasar a lo siguiente. */
+  ready: string[];
+  /** Las hojas de todos, solo con la ronda cerrada. */
+  sheets: StopSheet[] | null;
+}
+
+export type PlayerGameView = SopaGameView | SuquikaGameView | CruzaoGameView | TermineGameView;
 
 export interface RoomPreview {
   code: string;
@@ -117,4 +195,46 @@ export interface MultiplayerStats {
   bestScore: number | null;
   bestRaceMs: number | null;
   history: HistoryEntry[];
+}
+
+export interface DailyRankingRow {
+  position: number;
+  nickname: string;
+  avatar: number;
+  score: number;
+  elapsedMs: number;
+  you: boolean;
+}
+
+export interface DailyAttempt {
+  startedAt: number;
+  finishedAt: number | null;
+  elapsedMs: number | null;
+  score: number | null;
+}
+
+export interface DailyRanking {
+  /** Fecha UTC. */
+  day: string;
+  serverNow: number;
+  players: number;
+  rows: DailyRankingRow[];
+  mine: (DailyAttempt & { position: number | null }) | null;
+}
+
+export type DailyChallenge =
+  | { game: 'cruzao'; puzzle: CrosswordView }
+  | { game: 'termine'; letter: string; categories: string[]; durationSec: number };
+
+export interface DailyStart {
+  day: string;
+  serverNow: number;
+  attempt: DailyAttempt;
+  challenge: DailyChallenge;
+}
+
+/** `accepted: false`: en Cruzao, todavía hay algo mal y el intento sigue abierto. */
+export interface DailySubmit {
+  accepted: boolean;
+  attempt: DailyAttempt;
 }

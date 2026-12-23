@@ -3,11 +3,11 @@ import type { PlayerView, RoomConfig, RoomView } from '@sopa/shared';
 import { Check, Copy, Crown, LogOut, Pencil, Share2, UserMinus } from 'lucide-react';
 import { useState } from 'react';
 import { Avatar } from '../../components/Avatar';
-import { difficultyLabel, themeLabel } from '../../components/PuzzleFields';
 import { Button, Card, IconButton, Modal } from '../../components/ui';
 import { copyText, inviteLink, shareText } from '../../services/share';
 import { sendRoom, useRoom } from '../../stores/room';
 import { toast } from '../../stores/toasts';
+import { APP_NAME, configRows, GAMES } from '../games';
 import { RoomConfigFields } from '../multiplayer/RoomConfigFields';
 
 export function Lobby({ room }: { room: RoomView }) {
@@ -26,7 +26,7 @@ export function Lobby({ room }: { room: RoomView }) {
     : isHost ? 'Todo listo. Empieza cuando quieras.' : `Todo listo. ${host?.nickname ?? 'El anfitrión'} da la salida.`;
 
   const invite = async (): Promise<void> => {
-    const result = await shareText(`Juega conmigo a Sopa Boba. Sala ${room.code}:`, inviteLink(room.code));
+    const result = await shareText(`Juega conmigo a ${GAMES[config.game].name} en ${APP_NAME}. Sala ${room.code}:`, inviteLink(room.code));
     if (result === 'copied') toast('Invitación copiada', 'good');
     if (result === 'failed') toast('No se pudo copiar. Dicta el código de la sala.', 'bad');
   };
@@ -88,12 +88,7 @@ export function Lobby({ room }: { room: RoomView }) {
               {isHost && <IconButton label="Cambiar la partida" quiet onClick={() => setDraft(config)}><Pencil className="size-5" /></IconButton>}
             </div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5">
-              {[
-                ['Modalidad', config.mode === 'race' ? 'Carrera' : `Puntuación, ${config.durationSec / 60} min`],
-                ['Dificultad', difficultyLabel(config.difficulty)],
-                ['Tema', themeLabel(config.theme)],
-                ['Tablero', `${config.size}×${config.size}, ${config.wordCount} palabras`],
-              ].map(([k, v]) => <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd className="font-medium">{v}</dd></div>)}
+              {configRows(config).map(([k, v]) => <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd className="font-medium">{v}</dd></div>)}
             </dl>
           </Card>
         </div>

@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { randomId } from '../services/random';
 
-const FIRST = ['Perla', 'Taza', 'Letra', 'Pajilla', 'Burbuja', 'Cuchara'];
+const FIRST = ['Perla', 'Taza', 'Letra', 'Sorbete', 'Burbuja', 'Cuchara'];
 const SECOND = ['Veloz', 'Feliz', 'Audaz', 'Genial', 'Tenaz', 'Sutil'];
 const pick = <T,>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)] as T;
 

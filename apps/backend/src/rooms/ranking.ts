@@ -1,24 +1,27 @@
 import type { GameMode, ResultRow } from '@sopa/shared';
+import { progressOf } from './state';
 import type { PlayerState } from './state';
 
 /**
  * Clasificación final.
- *  - Carrera: primero quien completa, por tiempo; después, por palabras halladas y rapidez.
+ *  - Carrera: primero quien completa, por tiempo; después, por aciertos y rapidez.
  *  - Puntuación: por puntos y, a igualdad, por quien los alcanzó antes.
+ *  - En carrera, quien agota sus errores queda detrás de quien sigue en pie.
  *  - Quien abandona queda detrás de los demás.
  * Si persiste la igualdad, comparten posición (1, 1, 3…).
  */
 export function rankPlayers(
   players: readonly PlayerState[],
   mode: GameMode,
-  totalWords: number,
+  total: number,
   gameMs: number,
 ): ResultRow[] {
   const sortKey = (p: PlayerState): number[] => {
     const abandoned = p.status === 'abandoned' ? 1 : 0;
     if (mode === 'score') return [abandoned, -p.score, p.lastFoundMs];
+    const out = p.status === 'out' ? 1 : 0;
     const finished = p.finishedMs !== null;
-    return [abandoned, finished ? 0 : 1, finished ? 0 : -p.found.length, p.finishedMs ?? p.lastFoundMs];
+    return [abandoned, out, finished ? 0 : 1, finished ? 0 : -progressOf(p), p.finishedMs ?? p.lastFoundMs];
   };
   const compare = (a: number[], b: number[]): number => {
     for (let i = 0; i < a.length; i++) {
@@ -39,11 +42,12 @@ export function rankPlayers(
       avatar: p.avatar,
       position: tied ? (rows[index - 1]?.position ?? index + 1) : index + 1,
       score: p.score,
-      found: p.found.length,
-      total: totalWords,
+      found: progressOf(p),
+      total,
       elapsedMs: mode === 'race' ? (p.finishedMs ?? gameMs) : p.lastFoundMs,
       completed: p.finishedMs !== null,
       abandoned: p.status === 'abandoned',
+      out: p.status === 'out',
     });
   });
   return rows;

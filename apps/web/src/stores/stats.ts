@@ -1,5 +1,7 @@
+import type { GameId } from '@sopa/shared';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { formatDuration } from '../services/format';
 
 export type SoloKind = 'classic' | 'timed' | 'daily';
 
@@ -22,6 +24,7 @@ interface StatsState {
   records: Record<string, SoloResult>;
   games: number;
   completed: number;
+  /** Palabras, casillas o respuestas acertadas en total. */
   words: number;
   /** Desafíos diarios terminados, por fecha. */
   daily: Record<string, SoloResult>;
@@ -34,7 +37,14 @@ export function isBetter(a: SoloResult, b: SoloResult | undefined): boolean {
   return a.completed && (!b || a.elapsedMs < b.elapsedMs);
 }
 
-export const useStats = create<StatsState>()(
+/** Compara un resultado con el récord anterior del mismo nivel y modo. */
+export function recordText(result: SoloResult, isRecord: boolean, previous: SoloResult | null): string {
+  if (isRecord) return previous ? '¡Superaste tu récord personal!' : 'Es tu primer récord en este nivel.';
+  if (!previous) return 'Completa el tablero para marcar tu primer récord.';
+  return `Tu récord: ${result.kind === 'timed' ? `${previous.score} puntos` : formatDuration(previous.elapsedMs)}`;
+}
+
+const createStats = (name: string) => create<StatsState>()(
   persist(
     (set) => ({
       history: [],
@@ -56,6 +66,15 @@ export const useStats = create<StatsState>()(
           };
         }),
     }),
-    { name: 'sopa-boba:estadisticas', version: 1 },
+    { name, version: 1 },
   ),
 );
+
+/** Sopa Boba. */
+export const useStats = createStats('sopa-boba:estadisticas');
+export const useSuquikaStats = createStats('suquika:estadisticas');
+export const useCruzaoStats = createStats('cruzao:estadisticas');
+export const useTermineStats = createStats('termine:estadisticas');
+export const STATS: Readonly<Record<GameId, typeof useStats>> = {
+  'sopa-boba': useStats, suquika: useSuquikaStats, cruzao: useCruzaoStats, termine: useTermineStats,
+};

@@ -13,8 +13,13 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
     if (!this.state.failed) return this.props.children;
     return (
       <main className="grid min-h-dvh place-items-center px-5">
-        <Message title="Se derramó la sopa" action={<Button onClick={() => location.reload()}>Recargar</Button>}>
-          Algo falló al mostrar esta pantalla. Si estabas en una partida, recarga y vuelve a tu sitio.
+        <Message title="Se derramó la sopa" action={
+          <div className="flex flex-wrap justify-center gap-4">
+            <Button onClick={() => location.reload()}>Recargar</Button>
+            <Button tone="plain" onClick={() => { location.hash = '/'; location.reload(); }}>Volver al inicio</Button>
+          </div>
+        }>
+          Algo falló al mostrar esta pantalla. Si estabas en una partida, recarga y vuelve a tu sitio. Si se repite, vuelve al inicio.
         </Message>
       </main>
     );

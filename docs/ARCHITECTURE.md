@@ -12,6 +12,24 @@ Navegador (GitHub Pages) ──HTTPS──▶ Worker ──RPC──▶ Durable 
 
 ## Decisiones
 
+**Varios juegos.** `config.game` identifica el juego de cada sala y no cambia mientras exista. Salas, reconexión, clasificación y registro son comunes; cada juego aporta su motor, su reparto (`rooms/deal.ts`), su mensaje de jugada y su pantalla. Para añadir otro: `GAME_IDS` y su configuración en `packages/shared`, `dealBoards` y una jugada en `Room`, y su entrada en `apps/web/src/features/games.ts`. Las salas y pestañas anteriores a WorkPlayRoom no llevan `game` y se tratan como Sopa Boba.
+
+**Rutas.** Cada juego vive en `/<juego>` (`/cruzao`, `/termine`), como los anteriores, y no en `/games/<juego>`: así siguen valiendo los enlaces ya compartidos.
+
+**Crucigramas.** Palabras y pistas salen de un banco escrito a mano (`bank.ts`); solo se calcula la colocación, y `crosswordProblems` comprueba cada tablero antes de usarlo: numeración, cruces y que no se forme ninguna palabra sin pista. El servidor envía pistas y casillas; las respuestas, solo cuando cada persona las acierta.
+
+**Rondas de Termine.** `stop-match.ts` lleva las fases (letra, escritura, cierre, revisión y puntos) dentro de `Room`, con la misma alarma que el resto. Los borradores llegan al servidor mientras se escribe, así que perder la conexión no pierde la hoja. Las respuestas ajenas solo se envían con la ronda cerrada.
+
+**Puntos de Termine.** Los ponen los jugadores. Una lista nunca está completa e invalidaba respuestas buenas, como Bolt en películas; ahora solo sirve para descartar letras casi imposibles y dar ejemplos. Hay un único valor por respuesta, compartido por la sala, y cada cambio borra los «De acuerdo», para que nadie altere los puntos en el último momento.
+
+**Retos diarios con ranking.** El reto sale del día UTC, sin guardarlo. `daily_attempts` admite un intento por invitado, juego y día; la hora de inicio, la corrección y los puntos son del servidor.
+
+**Datos guardados en el navegador.** Cada almacén de `stores` lleva versión. Si cambia su forma, hay que subirla y escribir `migrate`: una partida antigua sin convertir rompe la pantalla en cada recarga.
+
+**Sudokus de nivel alto.** Encontrar un tablero que exija X-Wing o XY-Wing puede llevar más de un segundo. `bank.ts` guarda 130 de cada nivel, y cada partida toma uno y cambia cifras, filas, columnas y orientación, lo que no altera su lógica.
+
+**Clasificación de dificultad.** Un tablero pertenece a un nivel solo si necesita justo sus técnicas: si sale con las del nivel anterior, se descarta. Los tiempos estimados no están calibrados con personas reales.
+
 **Motor en su propio paquete.** La especificación lo situaba en `backend/src/word-engine`, pero el juego en solitario corre en un sitio estático y necesita el mismo código.
 
 **Estado y reinicios.** Cada cambio se escribe en el almacenamiento de la sala antes de que el runtime libere los mensajes. Los temporizadores son una única alarma que se recalcula con `nextDeadline()`; ninguna regla depende de `setTimeout`. Al despertar, la sala compara los jugadores «conectados» con los sockets reales.
@@ -34,4 +52,6 @@ Navegador (GitHub Pages) ──HTTPS──▶ Worker ──RPC──▶ Durable 
 
 - El diccionario viaja en la web, como en cualquier sopa de letras con la lista a la vista. Un programa que lea el tablero propio puede resolverlo; el servidor impide falsear puntos o ver tableros ajenos, no jugar con ayuda automática.
 - El modo solitario se valida en el navegador: sus récords son locales.
-- Las filas de `players` no caducan.
+- El repositorio es público, y con él el banco de Cruzao y las listas de Termine. En el reto diario alguien con conocimientos técnicos podría calcular la solución: el servidor impide falsear tiempo y puntos, no eso. En el de Termine, además, cuenta cualquier texto que empiece por la letra.
+- El intento diario es por identidad de invitado: quien borra los datos del navegador recibe otra.
+- Las filas de `players` y `daily_attempts` no caducan.

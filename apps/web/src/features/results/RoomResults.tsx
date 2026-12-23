@@ -1,24 +1,27 @@
-import type { GameResults, ResultRow, RoomView } from '@sopa/shared';
+import type { GameId, GameResults, ResultRow, RoomView } from '@sopa/shared';
 import { RotateCcw, Share2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Avatar } from '../../components/Avatar';
 import { PearlRain } from '../../components/PearlRain';
 import { Button } from '../../components/ui';
-import { formatDuration, plural } from '../../services/format';
+import { formatDuration } from '../../services/format';
 import { shareText } from '../../services/share';
 import { sendRoom, useRoom } from '../../stores/room';
 import { toast } from '../../stores/toasts';
+import { countUnits, GAMES } from '../games';
 
 const MEDALS = ['🥇', '🥈', '🥉'] as const;
 
-function detail(row: ResultRow, mode: GameResults['mode']): string {
-  if (row.abandoned) return `Abandonó con ${plural(row.found, 'palabra', 'palabras')}`;
-  if (mode === 'race') return row.completed ? 'Tablero completo' : `${row.found} de ${row.total} palabras`;
-  return `${row.found} de ${row.total} palabras en ${formatDuration(row.elapsedMs)}`;
+function detail(row: ResultRow, mode: GameResults['mode'], game: GameId): string {
+  if (row.abandoned) return `Abandonó con ${countUnits(game, row.found)}`;
+  const progress = `${row.found} de ${countUnits(game, row.total)}`;
+  if (row.out) return `Se quedó sin vidas con ${countUnits(game, row.found)}`;
+  if (mode === 'race') return row.completed ? 'Tablero completo' : progress;
+  return game === 'termine' ? progress : `${progress} en ${formatDuration(row.elapsedMs)}`;
 }
 
 function headline(results: GameResults, you: string | null): string {
-  const winners = results.rows.filter((r) => r.position === 1 && !r.abandoned);
+  const winners = results.rows.filter((r) => r.position === 1 && !r.abandoned && !(r.out && results.mode === 'race'));
   const [first] = winners;
   if (!first) return 'Nadie terminó esta vez';
   if (winners.length > 1) return winners.some((w) => w.playerId === you) ? '¡Empataste en la cima!' : `Empate entre ${winners.map((w) => w.nickname).join(' y ')}`;
@@ -32,12 +35,12 @@ export function RoomResults({ room, results }: { room: RoomView; results: GameRe
   const me = room.players.find((p) => p.id === you);
   const voters = room.players.filter((p) => p.wantsRematch && p.id !== you);
   // Con `completed`, quien no terminó ni abandonó es la persona que faltaba cuando se cerró la partida.
-  const missing = results.reason === 'completed' ? results.rows.find((r) => !r.completed && !r.abandoned) : undefined;
+  const missing = results.reason === 'completed' && results.rows.some((r) => r.completed) ? results.rows.find((r) => !r.completed && !r.abandoned && !r.out) : undefined;
   const metric = (r: ResultRow): string => (results.mode === 'score' ? `${r.score}` : r.completed ? formatDuration(r.elapsedMs) : '—');
 
   const share = async (): Promise<void> => {
     const rows = results.rows.map((r) => `${MEDALS[r.position - 1] ?? `${r.position}.`} ${r.nickname} · ${results.mode === 'score' ? `${r.score} puntos` : r.completed ? formatDuration(r.elapsedMs) : `${r.found}/${r.total}`}`);
-    const outcome = await shareText(`Sopa Boba · ${room.name}\n${rows.join('\n')}\n`, location.origin + location.pathname);
+    const outcome = await shareText(`${GAMES[room.config.game].name} · ${room.name}\n${rows.join('\n')}\n`, location.origin + location.pathname);
     if (outcome === 'copied') toast('Resultado copiado', 'good');
     if (outcome === 'failed') toast('No se pudo copiar', 'bad');
   };
@@ -46,7 +49,7 @@ export function RoomResults({ room, results }: { room: RoomView; results: GameRe
     <div className="mx-auto grid max-w-2xl gap-6 pt-6">
       {mine?.position === 1 && !mine.abandoned && <PearlRain />}
       <div>
-        <p className="mb-2 text-lg text-muted">{room.name}{results.reason === 'time' && ' · se acabó el tiempo'}{missing && ` · solo ${missing.playerId === you ? 'faltabas tú' : `faltaba ${missing.nickname}`}`}</p>
+        <p className="mb-2 text-lg text-muted">{room.name}{results.reason === 'time' && ' · se acabó el tiempo'}{results.mode === 'race' && results.reason === 'completed' && !results.rows.some((r) => r.completed) && results.rows.some((r) => r.out) && ' · los demás se quedaron sin vidas'}{missing && ` · solo ${missing.playerId === you ? 'faltabas tú' : `faltaba ${missing.nickname}`}`}</p>
         <h1 className="text-5xl break-words sm:text-6xl">{headline(results, you)}</h1>
       </div>
       <ol className="grid gap-2" aria-label="Clasificación">
@@ -60,7 +63,7 @@ export function RoomResults({ room, results }: { room: RoomView; results: GameRe
             <Avatar index={r.avatar} size={r.position === 1 ? 64 : 48} dimmed={r.abandoned} className="rounded-full" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-lg font-medium">{r.nickname}{r.playerId === you && ' (tú)'}</p>
-              <p className={r.position === 1 && !r.abandoned ? 'text-night/80' : 'text-muted'}>{detail(r, results.mode)}</p>
+              <p className={r.position === 1 && !r.abandoned ? 'text-night/80' : 'text-muted'}>{detail(r, results.mode, room.config.game)}</p>
             </div>
             <span className="text-right font-display text-2xl font-extrabold leading-none tabular-nums sm:text-3xl">{metric(r)}{results.mode === 'score' && <span className="block text-sm font-medium">puntos</span>}</span>
           </motion.li>

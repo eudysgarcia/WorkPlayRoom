@@ -1,5 +1,9 @@
 import type { Direction, ThemeId, WordLevel } from '@sopa/engine';
 
+/** Juegos de WorkPlayRoom. El identificador se guarda en la base de datos y aparece en las rutas. */
+export const GAME_IDS = ['sopa-boba', 'suquika', 'cruzao', 'termine'] as const;
+export type GameId = (typeof GAME_IDS)[number];
+
 export const PROTOCOL_VERSION = 1;
 export const WS_SUBPROTOCOL = 'sopaboba.v1';
 /** Prefijo del subprotocolo que transporta la credencial, para no ponerla en la URL. */
@@ -42,5 +46,19 @@ export const DIFFICULTY_PRESETS: Readonly<Record<Exclude<Difficulty, 'personaliz
 export function levelsFor(difficulty: Difficulty): readonly WordLevel[] | undefined {
   return difficulty === 'personalizada' ? undefined : DIFFICULTY_PRESETS[difficulty].levels;
 }
+
+export const SUQUIKA_DURATIONS = [300, 600, 900] as const;
+/** Por casilla acertada, en sala. */
+export const SUQUIKA_POINTS = 10;
+
+export const TERMINE_ROUNDS = [3, 5, 8] as const;
+/** 0 es sin tiempo: la ronda dura hasta que alguien termina. */
+export const TERMINE_DURATIONS = [0, 60, 90, 120] as const;
+/** Margen para los demás desde que alguien pulsa «¡Terminé!». */
+export const TERMINE_GRACES = [0, 5, 10] as const;
+/** Sin tiempo, desde el primer «¡Terminé!» se cuenta siempre del 1 al 10. */
+export const TERMINE_COUNT = 10;
+/** Una ronda sin tiempo en la que nadie termina se cierra sola. */
+export const TERMINE_UNTIMED_LIMIT_SEC = 600;
 
 export const DEFAULT_THEME: ThemeId = 'todas';

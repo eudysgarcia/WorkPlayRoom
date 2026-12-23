@@ -3,7 +3,7 @@ import { findOccurrences } from '@sopa/engine';
 import { point, readBoard } from './helpers';
 
 test('arrastrar con el dedo selecciona y no desplaza la página', async ({ page }) => {
-  await page.goto('./#/solo');
+  await page.goto('./#/sopa-boba/solo');
   await page.getByText('Experto', { exact: true }).tap();
   await page.getByRole('button', { name: 'Jugar', exact: true }).tap();
   const { rows, words } = await readBoard(page);

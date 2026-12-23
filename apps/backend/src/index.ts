@@ -1,9 +1,10 @@
 import {
-  createRoomSchema, profileSchema, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, roomCodeSchema, WS_AUTH_PREFIX, WS_SUBPROTOCOL,
+  createRoomSchema, DAILY_GAMES, dailySubmitSchema, gameIdSchema, profileSchema, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, roomCodeSchema, WS_AUTH_PREFIX, WS_SUBPROTOCOL,
 } from '@sopa/shared';
 import type { Env } from './env';
 import { isAllowedOrigin, preflight, withCors } from './http/cors';
 import { errorResponse, HttpError, json, readBody } from './http/responses';
+import { readRanking, startAttempt, submitAttempt } from './persistence/daily';
 import { readStats } from './persistence/games';
 import { authenticate, createSession, updateProfile } from './players/sessions';
 import type { AuthenticatedPlayer } from './players/sessions';
@@ -84,8 +85,22 @@ async function handleSocket(request: Request, env: Env, rawCode: string): Promis
   });
 }
 
+async function handleDaily(request: Request, env: Env, name: string, action: string | undefined): Promise<Response> {
+  const game = DAILY_GAMES.find((g) => g === name);
+  if (!game || request.method !== (action ? 'POST' : 'GET')) return new Response(null, { status: 404 });
+  await limit(env.LOOKUP_LIMITER, request, 'daily');
+  const now = Date.now();
+  // El ranking se puede mirar sin haber jugado nunca.
+  if (!action) return json(await readRanking(env.DB, game, (await authenticate(env.DB, bearer(request)))?.id ?? null, now));
+  const player = await requirePlayer(env, bearer(request));
+  if (action === 'start') return json(await startAttempt(env.DB, game, player.id, now));
+  const result = await submitAttempt(env.DB, game, player.id, await readBody(request, dailySubmitSchema), now);
+  if (!result) throw new HttpError('INVALID_STATE');
+  return json(result);
+}
+
 async function route(request: Request, env: Env): Promise<Response> {
-  const { pathname } = new URL(request.url);
+  const { pathname, searchParams } = new URL(request.url);
   const room = /^\/api\/rooms\/([^/]{1,32})(\/ws)?$/.exec(pathname);
   const key = `${request.method} ${pathname}`;
 
@@ -103,8 +118,13 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (key === 'GET /api/me/stats') {
     await limit(env.LOOKUP_LIMITER, request, 'stats');
     const player = await requirePlayer(env, bearer(request));
-    return json(await readStats(env.DB, player.id));
+    // Sin parámetro, lo de siempre: las pestañas antiguas solo conocen Sopa Boba.
+    const game = gameIdSchema.safeParse(searchParams.get('game') ?? 'sopa-boba');
+    if (!game.success) throw new HttpError('BAD_REQUEST');
+    return json(await readStats(env.DB, player.id, game.data));
   }
+  const daily = /^\/api\/daily\/([a-z-]{1,20})(?:\/(start|submit))?$/.exec(pathname);
+  if (daily) return handleDaily(request, env, daily[1] ?? '', daily[2]);
   if (key === 'POST /api/rooms') return handleCreateRoom(request, env);
   if (request.method === 'GET' && room?.[1]) {
     return room[2] ? handleSocket(request, env, room[1]) : handlePreview(request, env, room[1]);

@@ -1,13 +1,16 @@
 import { boardProblems, difficultySpread } from '@sopa/engine';
+import type { Board } from '@sopa/engine';
+import type { SudokuBoard } from '@sopa/sudoku-engine';
 import { describe, expect, it } from 'vitest';
 import { rankPlayers } from '../../apps/backend/src/rooms/ranking';
 import { createRoomState, Room, RoomError } from '../../apps/backend/src/rooms/room';
 import type { Effect } from '../../apps/backend/src/rooms/room';
 import type { RoomSettings } from '../../apps/backend/src/rooms/settings';
-import { canTransition, transition } from '../../apps/backend/src/rooms/state';
-import type { PlayerState } from '../../apps/backend/src/rooms/state';
+import { canTransition, isCrossword, isSudoku, transition, upgradeState } from '../../apps/backend/src/rooms/state';
+import type { PlayerState, RoomState } from '../../apps/backend/src/rooms/state';
 import { TokenBucket } from '../../apps/backend/src/rooms/token-bucket';
 import { ROOM_STATUSES } from '@sopa/shared';
+import type { RoomConfig } from '@sopa/shared';
 import { roomConfig } from '../multiplayer/harness';
 
 const SETTINGS: RoomSettings = {
@@ -16,15 +19,25 @@ const SETTINGS: RoomSettings = {
 };
 const profile = (id: string) => ({ id, nickname: id, avatar: 0 });
 
-function setup(ids = ['a', 'b', 'c'], config = roomConfig()) {
+function setup(ids = ['a', 'b', 'c'], config: RoomConfig = roomConfig()) {
   let n = 0;
   const room = new Room(createRoomState('ABCDEF', { name: 'Sala', config }, profile(ids[0] ?? 'a'), 0), {}, SETTINGS, () => `id${n++}`);
   ids.forEach((id) => room.join(profile(id), 0));
   ids.slice(1).forEach((id) => room.setReady(id, true));
   return room;
 }
+const sopa = (room: Room, id: string): Board => {
+  const board = room.boards[id];
+  if (!board || isSudoku(board) || isCrossword(board)) throw new Error('sin tablero de Sopa Boba');
+  return board;
+};
+const sudoku = (room: Room, id: string): SudokuBoard => {
+  const board = room.boards[id];
+  if (!board || !isSudoku(board)) throw new Error('sin sudoku');
+  return board;
+};
 const play = (room: Room, id: string, now: number, count = Infinity): void => {
-  for (const p of (room.boards[id]?.placements ?? []).slice(0, count)) room.select(id, { selectionId: 1, start: p.start, end: p.end }, now);
+  for (const p of sopa(room, id).placements.slice(0, count)) room.select(id, { selectionId: 1, start: p.start, end: p.end }, now);
 };
 const code = (fn: () => void): string => {
   try { fn(); } catch (e) { if (e instanceof RoomError) return e.code; throw e; }
@@ -67,13 +80,13 @@ describe('máquina de estados', () => {
     const room = setup(['a', 'b']);
     room.start('a', 0);
     const countdown = JSON.stringify(room.takeEffects());
-    expect(countdown).not.toContain(room.boards['a']?.rows[0]);
+    expect(countdown).not.toContain(sopa(room, 'a').rows[0]);
     room.tick(4000);
     const sends = room.takeEffects().filter((e): e is Extract<Effect, { kind: 'send' }> => e.kind === 'send');
     for (const [me, rival] of [['a', 'b'], ['b', 'a']] as const) {
       const seen = JSON.stringify(sends.filter((e) => e.to === me || e.to === 'all'));
-      expect(seen).toContain(room.boards[me]?.rows[0]);
-      expect(seen).not.toContain(room.boards[rival]?.rows[0]);
+      expect(seen).toContain(sopa(room, me).rows[0]);
+      expect(seen).not.toContain(sopa(room, rival).rows[0]);
       expect(seen).not.toContain('placements');
       expect(seen).not.toContain(room.state.game?.seed);
     }
@@ -81,10 +94,10 @@ describe('máquina de estados', () => {
   it('reparte tableros equilibrados', () => {
     const room = setup(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
     room.start('a', 0);
-    const boards = Object.values(room.boards);
+    const boards = Object.keys(room.boards).map((id) => sopa(room, id));
     expect(boards).toHaveLength(8);
     expect(difficultySpread(boards)).toBeLessThanOrEqual(0.06);
-    boards.forEach((b) => expect(boardProblems(b, room.state.config.directions)).toEqual([]));
+    boards.forEach((b) => expect(boardProblems(b, roomConfig().directions)).toEqual([]));
   });
 });
 
@@ -186,9 +199,111 @@ describe('cuando solo falta una persona', () => {
   });
 });
 
+describe('Suquika en sala', () => {
+  const config = (mode: 'race' | 'score' = 'race'): RoomConfig => ({ game: 'suquika', difficulty: 'facil', mode, durationSec: 300, maxPlayers: 8 });
+  const started = (ids: string[], mode?: 'race' | 'score') => {
+    const room = setup(ids, config(mode));
+    room.start('a', 0);
+    room.tick(4000);
+    room.takeEffects();
+    return room;
+  };
+  const open = (room: Room, id: string) => [...sudoku(room, id).puzzle].flatMap((d, cell) => (d === '0' ? [{ cell, digit: Number(sudoku(room, id).solution[cell]) }] : []));
+  const solve = (room: Room, id: string, now: number, count = Infinity) => open(room, id).slice(0, count).forEach((m) => room.place(id, m, now));
+  const replies = (room: Room) => room.takeEffects().flatMap((e) => (e.kind === 'send' && e.event.type === 'game:placed' ? [e.event.payload.outcome] : []));
+
+  const fail = (room: Room, id: string, now: number, times: number) =>
+    open(room, id).slice(-times).forEach((m) => room.place(id, { cell: m.cell, digit: (m.digit % 9) + 1 }, now));
+
+  it('todos reciben el mismo sudoku y nadie, la solución', () => {
+    const room = setup(['a', 'b'], config());
+    room.start('a', 0);
+    room.tick(4000);
+    const sent = JSON.stringify(room.takeEffects());
+    expect(sent).toContain(sudoku(room, 'a').puzzle);
+    expect(sent).not.toContain(sudoku(room, 'a').solution);
+    expect(sent).not.toMatch(/solution|techniques|seed/);
+    expect(sudoku(room, 'a').puzzle).toBe(sudoku(room, 'b').puzzle);
+    expect(room.state.game?.endsAt).toBe(4000 + 3 * SETTINGS.raceLimitMs);
+  });
+  it('tres oportunidades: repetir el mismo error no gasta otra y las pistas no se tocan', () => {
+    const room = started(['a', 'b', 'c']);
+    const [first, second, third] = open(room, 'a');
+    if (!first || !second || !third) throw new Error();
+    const bad = (m: { cell: number; digit: number }, by = 1) => ({ cell: m.cell, digit: ((m.digit + by - 1) % 9) + 1 });
+    room.place('a', bad(first), 5000);
+    room.place('a', bad(first), 5001);
+    room.place('a', first, 5002);
+    room.place('a', bad(first), 5003); // ya resuelta
+    room.place('a', { cell: sudoku(room, 'a').puzzle.search(/[1-9]/), digit: 1 }, 5004);
+    room.place('a', bad(second), 5005);
+    expect(room.state.players[0]?.status).toBe('active');
+    room.place('a', bad(second, 2), 5006);
+    room.place('a', third, 5007);
+    expect(replies(room)).toEqual(['wrong', 'ignored', 'correct', 'ignored', 'ignored', 'wrong', 'wrong', 'ignored']);
+    expect(room.state.players[0]).toMatchObject({ score: 10, status: 'out' });
+    expect(room.state.status).toBe('PLAYING'); // quedan dos
+  });
+  it('duelo: si el rival agota sus errores, gana quien sigue en pie', () => {
+    const room = started(['a', 'b']);
+    solve(room, 'a', 5000, 20);
+    fail(room, 'a', 6000, 3);
+    expect(room.state.status).toBe('FINISHED');
+    expect(room.state.results?.rows.map((r) => [r.playerId, r.position, r.out])).toEqual([['b', 1, false], ['a', 2, true]]);
+  });
+  it('por puntos, quien queda en pie sigue sumando y los puntos ajenos valen', () => {
+    const room = started(['a', 'b'], 'score');
+    solve(room, 'a', 5000, 5);
+    fail(room, 'a', 6000, 3);
+    expect(room.state.status).toBe('PLAYING');
+    solve(room, 'b', 7000, 2);
+    room.tick(4000 + 300_000);
+    expect(room.state.results?.rows.map((r) => [r.playerId, r.score])).toEqual([['a', 50], ['b', 20]]);
+  });
+  it('si todos agotan sus errores, acaba', () => {
+    const room = started(['a', 'b'], 'score');
+    fail(room, 'a', 5000, 3);
+    fail(room, 'b', 5000, 3);
+    expect(room.state.results?.rows.every((r) => r.out)).toBe(true);
+  });
+  it.each(['race', 'score'] as const)('clasifica y acaba cuando solo falta una persona (%s)', (mode) => {
+    const room = started(['a', 'b', 'c'], mode);
+    solve(room, 'c', 5000, 3);
+    solve(room, 'b', 6000);
+    expect(room.state.status).toBe('PLAYING');
+    solve(room, 'a', 7000);
+    expect(room.state.status).toBe('FINISHED');
+    expect(room.state.results?.rows.map((r) => [r.playerId, r.position, r.completed, r.found])).toEqual([['b', 1, true, 39], ['a', 2, true, 39], ['c', 3, false, 3]]);
+  });
+  it('los mensajes de un juego no afectan al otro', () => {
+    const room = started(['a', 'b']);
+    room.select('a', { selectionId: 1, start: { row: 0, col: 0 }, end: { row: 0, col: 3 } }, 5000);
+    const other = setup(['a', 'b']);
+    other.start('a', 0);
+    other.tick(4000);
+    other.place('a', { cell: 0, digit: 1 }, 5000);
+    expect(replies(other)).toEqual(['ignored']);
+    expect([room, other].map((r) => r.view().players[0]?.found)).toEqual([0, 0]);
+  });
+});
+
+it('recupera una sala guardada antes de que hubiera varios juegos', () => {
+  const room = setup(['a', 'b']);
+  room.start('a', 0);
+  room.tick(4000);
+  const old = JSON.parse(JSON.stringify(room.state)) as { config: { game?: string }; game: { total?: number }; players: { placed?: unknown; missed?: unknown }[] };
+  delete old.config.game;
+  delete old.game.total;
+  old.players.forEach((p) => { delete p.placed; delete p.missed; });
+  const back = new Room(upgradeState(old as unknown as RoomState), room.boards, SETTINGS, () => 'x');
+  expect(back.state).toEqual(room.state);
+  play(back, 'a', 5000);
+  expect(back.state.status).toBe('FINISHED');
+});
+
 describe('clasificación', () => {
   const p = (id: string, over: Partial<PlayerState>): PlayerState => ({
-    id, nickname: id, avatar: 0, ready: false, connected: true, disconnectedAt: null, status: 'active', found: [], score: 0,
+    id, nickname: id, avatar: 0, ready: false, connected: true, disconnectedAt: null, status: 'active', found: [], placed: [], missed: [], solved: [], valid: 0, score: 0,
     lastFoundMs: 0, finishedMs: null, wantsRematch: false, ...over,
   });
   it('puntuación: puntos, luego rapidez, luego empate', () => {

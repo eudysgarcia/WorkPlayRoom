@@ -28,12 +28,12 @@ export function DailyPage() {
         {done ? (
           <>
             <p className="text-lg">Ya jugaste: <strong>{done.found} de {done.total}</strong> palabras en <strong>{formatDuration(done.elapsedMs)}</strong>. Mañana hay otro.</p>
-            <LinkButton to="/solo" className="justify-self-start">Jugar solo</LinkButton>
+            <LinkButton to="/sopa-boba/solo" className="justify-self-start">Jugar solo</LinkButton>
           </>
         ) : (
           <>
             {game && !isRunning && <p className="text-muted">Al empezar se descarta la partida que tienes a medias.</p>}
-            <Button className="justify-self-start" onClick={() => { startDaily(); void navigate('/solo/jugar'); }}>{isRunning ? 'Continuar' : 'Empezar'}</Button>
+            <Button className="justify-self-start" onClick={() => { startDaily(); void navigate('/sopa-boba/solo/jugar'); }}>{isRunning ? 'Continuar' : 'Empezar'}</Button>
           </>
         )}
       </Card>

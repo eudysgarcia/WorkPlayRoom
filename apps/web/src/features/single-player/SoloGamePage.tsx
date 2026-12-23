@@ -24,7 +24,7 @@ export function SoloGamePage() {
     return () => clearTimeout(timer);
   }, [endsAt, finish]);
 
-  if (!game) return <Navigate to={outcome ? '/solo/resultado' : '/solo'} replace />;
+  if (!game) return <Navigate to={outcome ? '/sopa-boba/solo/resultado' : '/sopa-boba/solo'} replace />;
 
   const { board, words } = puzzleOf(game);
   const found = new Set(game.found.map((f) => f.letters));

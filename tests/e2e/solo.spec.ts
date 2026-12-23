@@ -4,7 +4,7 @@ import { drag, readBoard, solve } from './helpers';
 test.beforeEach(async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('./');
+  await page.goto('./#/sopa-boba');
   expect(errors).toEqual([]);
 });
 
@@ -31,14 +31,14 @@ test('partida clásica completa, récord, estadísticas y repetir', async ({ pag
   await page.getByRole('button', { name: 'Terminar' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Terminar' }).click();
   await expect(page.getByRole('heading', { name: 'Te faltaron' })).toBeVisible();
-  await page.getByRole('link', { name: 'Volver al inicio' }).click();
+  await page.getByRole('link', { name: 'Volver a Sopa Boba' }).click();
   await page.getByRole('link', { name: 'Estadísticas' }).click();
   await expect(page.getByText('Clásica · Fácil')).toHaveCount(3); // récord + dos partidas
 });
 
 test('contrarreloj encadena tableros y termina a la hora', async ({ page }) => {
   await page.clock.install();
-  await page.goto('./#/solo');
+  await page.goto('./#/sopa-boba/solo');
   await page.getByText('Contrarreloj', { exact: true }).click();
   await page.getByText('Fácil', { exact: true }).click();
   await page.getByRole('button', { name: 'Jugar', exact: true }).click();
@@ -56,18 +56,18 @@ test('desafío diario: igual para todos y un solo intento', async ({ page, brows
   await page.getByRole('link', { name: 'Desafío diario' }).click();
   await page.getByRole('button', { name: 'Empezar' }).click();
   const other = await (await browser.newContext()).newPage();
-  await other.goto('./#/diario');
+  await other.goto('./#/sopa-boba/diario');
   await other.getByRole('button', { name: 'Empezar' }).click();
   expect((await readBoard(other)).rows).toEqual((await readBoard(page)).rows);
   await solve(page);
   await expect(page.getByRole('heading', { name: '¡Tablero limpio!' })).toBeVisible();
-  await page.goto('./#/diario');
+  await page.goto('./#/sopa-boba/diario');
   await expect(page.getByText('Ya jugaste')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Empezar' })).toHaveCount(0);
 });
 
 test('se puede jugar solo con el teclado', async ({ page }) => {
-  await page.goto('./#/solo');
+  await page.goto('./#/sopa-boba/solo');
   await page.getByText('Fácil', { exact: true }).click();
   await page.getByRole('button', { name: 'Jugar', exact: true }).click();
   const { rows, words } = await readBoard(page);

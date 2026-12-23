@@ -2,7 +2,7 @@ import { boardProblems, directionBetween, findOccurrences, reverseLetters, wordP
 import { DIFFICULTY_PRESETS } from '@sopa/shared';
 import type { MultiplayerStats, RoomPreview } from '@sopa/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { roomConfig, sleep, TestPlayer, TestServer } from './harness';
+import { sopaView, roomConfig, sleep, TestPlayer, TestServer } from './harness';
 
 let server: TestServer;
 beforeAll(async () => {
@@ -47,7 +47,7 @@ describe.concurrent('sala', () => {
     expect(guest.all('error').map((e) => e.code)).toEqual(['NOT_HOST', 'NOT_HOST', 'NOT_HOST']);
 
     host.send('room:update', { name: 'Nuevo nombre', config: roomConfig({ theme: 'animales' }) });
-    await guest.until((p) => p.room?.name === 'Nuevo nombre' && p.room.config.theme === 'animales');
+    await guest.until((p) => p.room?.name === 'Nuevo nombre' && p.room.config.game === 'sopa-boba' && p.room.config.theme === 'animales');
 
     host.send('room:kick', { playerId: guest.id });
     expect((await guest.next('room:closed')).reason).toBe('kicked');
@@ -91,7 +91,7 @@ describe.concurrent('partida', () => {
     const [host, second] = players;
     if (!host || !second) throw new Error();
     host.send('game:start', {});
-    const starts = await Promise.all(players.map((p) => p.next('game:start')));
+    const starts = (await Promise.all(players.map((p) => p.next('game:start')))).map((s) => ({ game: sopaView(s.game) }));
 
     expect(new Set(starts.map((s) => s.game.rows.join(''))).size).toBe(8);
     expect(new Set(starts.map((s) => s.game.startedAt)).size).toBe(1);
@@ -154,7 +154,7 @@ describe.concurrent('partida', () => {
     players.slice(2).forEach((p) => p.send('player:ready', {}));
     await host.until((p) => p.room?.status === 'READY');
     host.send('game:start', {});
-    const again = await second.next('game:start', 2);
+    const again = { game: sopaView((await second.next('game:start', 2)).game) };
     expect(again.game.rows).not.toEqual(starts[1]?.game.rows);
     const before = new Set(starts[0]?.game.words.map((w) => w.letters));
     expect(again.game.words.filter((w) => before.has(w.letters))).toEqual([]);
@@ -198,7 +198,8 @@ describe.concurrent('partida', () => {
     expect((await host.next('player:disconnected')).playerId).toBe(guest.id);
     const back = await TestPlayer.connect(server, code, guest.session);
     back.send('session:resume', {});
-    const { game, room } = await back.next('session:resume');
+    const { room } = await back.next('session:resume');
+    const { game } = back;
     expect(game?.rows).toEqual(guest.game?.rows);
     expect(game?.found).toHaveLength(2);
     expect(game?.startedAt).toBe(guest.game?.startedAt);

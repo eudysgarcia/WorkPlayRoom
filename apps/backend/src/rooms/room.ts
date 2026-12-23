@@ -1,15 +1,19 @@
+import { CrosswordError, publicView, wordScore } from '@sopa/crossword-engine';
+import { checkSelection, EngineError, wordPoints } from '@sopa/engine';
 import {
-  checkSelection, EngineError, generateFairBoards, pickWords, wordPoints,
-} from '@sopa/engine';
-import { CLOSE_CODES, ERROR_MESSAGES, levelsFor, MAX_PLAYERS, MIN_PLAYERS, serverEvent } from '@sopa/shared';
+  CLOSE_CODES, ERROR_MESSAGES, MAX_PLAYERS, MIN_PLAYERS, serverEvent, SUQUIKA_POINTS,
+} from '@sopa/shared';
 import type {
-  ClientPayload, CreateRoomInput, ErrorCode, FinishReason, PlayerGameView, PlayerView, Profile, ProgressRow, Reaction,
+  ClientPayload, CreateRoomInput, ErrorCode, FinishReason, GameId, PlayerGameView, PlayerView, Profile, ProgressRow, Reaction,
   RoomPreview, RoomView, SelectRejection, ServerEvent,
 } from '@sopa/shared';
+import { MAX_MISTAKES, SudokuError } from '@sopa/sudoku-engine';
+import { dealBoards } from './deal';
 import { rankPlayers } from './ranking';
 import type { RoomSettings } from './settings';
-import { transition } from './state';
+import { isCrossword, isSudoku, progressOf, transition } from './state';
 import type { BoardMap, GameState, PlayerState, RoomState } from './state';
+import { newStopState, StopMatch } from './stop-match';
 
 /** Lo que el adaptador debe hacer después de una operación, en orden. */
 export type Effect =
@@ -18,6 +22,9 @@ export type Effect =
   | { kind: 'boards-changed' }
   | { kind: 'save-results' }
   | { kind: 'destroy'; reason: 'expired' | 'empty' };
+
+/** Los sudokus y crucigramas se resuelven más despacio que una sopa de letras. */
+const RACE_FACTOR: Readonly<Record<GameId, number>> = { 'sopa-boba': 1, suquika: 3, cruzao: 2, termine: 1 };
 
 export class RoomError extends Error {
   constructor(readonly code: ErrorCode) {
@@ -58,6 +65,10 @@ function newPlayer(profile: Profile & { id: string }): PlayerState {
     disconnectedAt: null,
     status: 'active',
     found: [],
+    placed: [],
+    missed: [],
+    solved: [],
+    valid: 0,
     score: 0,
     lastFoundMs: 0,
     finishedMs: null,
@@ -141,6 +152,7 @@ export class Room {
     this.refreshReadiness();
     this.send('all', serverEvent('player:disconnected', { playerId, graceMs: this.settings.reconnectGraceMs }));
     this.broadcastRoom();
+    this.stopMatch()?.presenceChanged(now);
   }
 
   leave(playerId: string, now: number): void {
@@ -164,6 +176,8 @@ export class Room {
   update(byId: string, change: ClientPayload<'room:update'>): void {
     this.requireHost(byId);
     this.requireStatus('WAITING', 'READY');
+    // Cada sala es de un juego de principio a fin.
+    if (change.config && change.config.game !== this.state.config.game) throw new RoomError('INVALID_STATE');
     if (change.name !== undefined) this.state.name = change.name;
     if (change.config !== undefined) {
       const maxPlayers = Math.min(MAX_PLAYERS, Math.max(change.config.maxPlayers, this.state.players.length));
@@ -185,40 +199,36 @@ export class Room {
     this.requireStatus('READY');
     const { config, players } = this.state;
     const seed = this.randomId();
-    const levels = levelsFor(config.difficulty);
     try {
-      const words = pickWords({
-        theme: config.theme,
-        count: config.wordCount,
-        size: config.size,
+      const deal = dealBoards(config, {
         seed,
-        avoid: this.state.game?.words.map((w) => w.letters) ?? [],
-        ...(levels && { levels }),
+        count: players.length,
+        tolerance: this.settings.fairnessTolerance,
+        previousWords: this.state.game?.words ?? [],
       });
-      const fair = generateFairBoards(
-        { size: config.size, words, directions: config.directions },
-        { seed, count: players.length, tolerance: this.settings.fairnessTolerance },
-      );
       this.boards = {};
       players.forEach((p, i) => {
-        const board = fair.boards[i];
+        const board = deal.boards[i];
         if (board) this.boards[p.id] = board;
         Object.assign(p, {
-          status: 'active', found: [], score: 0, lastFoundMs: 0, finishedMs: null, wantsRematch: false,
+          status: 'active', found: [], placed: [], missed: [], solved: [], valid: 0, score: 0, lastFoundMs: 0, finishedMs: null,
+          wantsRematch: false,
         } satisfies Partial<PlayerState>);
       });
       this.state.game = {
         id: this.randomId(),
         seed,
-        words,
+        words: deal.words,
+        total: deal.total,
         startsAt: now + this.settings.countdownMs,
+        stop: config.game === 'termine' ? newStopState(config, seed) : null,
         startedAt: null,
         endsAt: null,
-        fairnessSpread: fair.spread,
-        usedFallback: fair.usedFallback,
+        fairnessSpread: deal.spread,
+        usedFallback: deal.usedFallback,
       };
     } catch (error) {
-      if (error instanceof EngineError) throw new RoomError('BOARD_GENERATION');
+      if (error instanceof EngineError || error instanceof SudokuError || error instanceof CrosswordError) throw new RoomError('BOARD_GENERATION');
       throw error;
     }
     this.effects.push({ kind: 'boards-changed' });
@@ -237,6 +247,7 @@ export class Room {
     const { game, status, config } = this.state;
     const board = this.boards[playerId];
     if (status !== 'PLAYING' || !game?.startedAt || !board || player.status !== 'active') return reject('NOT_PLAYING');
+    if (isSudoku(board) || isCrossword(board) || config.game !== 'sopa-boba') return reject('NOT_PLAYING');
 
     const result = checkSelection(board, input.start, input.end, new Set(player.found.map((f) => f.letters)));
     if (!result.ok) return reject(result.reason);
@@ -251,11 +262,91 @@ export class Room {
     this.send(playerId, serverEvent('game:word-found', {
       selectionId, word: found, score: player.score, found: player.found.length,
     }));
-    if (player.found.length === game.words.length) {
+    this.afterHit(player, game, elapsed, now);
+  }
+
+  /** Suquika: el servidor dice al momento si el número es correcto. Al tercer error, esa persona queda fuera. */
+  place(playerId: string, { cell, digit }: ClientPayload<'game:place'>, now: number): void {
+    const player = this.require(playerId);
+    const { game, status } = this.state;
+    const board = this.boards[playerId];
+    const reply = (outcome: 'correct' | 'wrong' | 'ignored'): void =>
+      this.send(playerId, serverEvent('game:placed', {
+        cell, digit, outcome, score: player.score, mistakes: player.missed.length,
+      }));
+    if (status !== 'PLAYING' || !game?.startedAt || !board || !isSudoku(board) || player.status !== 'active') return reply('ignored');
+    if (board.puzzle[cell] !== '0' || player.placed.some((p) => p.cell === cell)) return reply('ignored');
+    const elapsed = now - game.startedAt;
+    if (board.solution[cell] === String(digit)) {
+      player.placed.push({ cell, digit });
+      player.score += SUQUIKA_POINTS;
+      player.lastFoundMs = elapsed;
+      reply('correct');
+      return this.afterHit(player, game, elapsed, now);
+    }
+    // Un reintento de red o insistir en lo mismo no gasta otra oportunidad.
+    if (player.missed.some((m) => m.cell === cell && m.digit === digit)) return reply('ignored');
+    player.missed.push({ cell, digit });
+    if (player.missed.length >= MAX_MISTAKES) player.status = 'out';
+    reply('wrong');
+    if (player.status === 'out') {
+      this.broadcastRoom();
+      this.broadcastProgress();
+      this.finishIfDone(now);
+    }
+  }
+
+  /** Cruzao: se comprueba la palabra entera, y nunca se dice qué letra falla. */
+  word(playerId: string, { entry, letters }: ClientPayload<'game:word'>, now: number): void {
+    const player = this.require(playerId);
+    const { game, status } = this.state;
+    const board = this.boards[playerId];
+    const reply = (outcome: 'correct' | 'wrong' | 'ignored'): void =>
+      this.send(playerId, serverEvent('game:word-checked', { entry, letters, outcome, score: player.score }));
+    if (status !== 'PLAYING' || !game?.startedAt || !board || !isCrossword(board) || player.status !== 'active') return reply('ignored');
+    const target = board.entries[entry];
+    if (!target || target.length !== letters.length || player.solved.includes(entry)) return reply('ignored');
+    if (target.answer !== letters) return reply('wrong');
+    const elapsed = now - game.startedAt;
+    player.solved.push(entry);
+    player.score += wordScore(target.length);
+    player.lastFoundMs = elapsed;
+    reply('correct');
+    this.afterHit(player, game, elapsed, now);
+  }
+
+  /** Termine: la ronda en curso, o error si no se está jugando. */
+  stop(): StopMatch {
+    const match = this.stopMatch();
+    if (!match) throw new RoomError('INVALID_STATE');
+    return match;
+  }
+
+  private stopMatch(): StopMatch | null {
+    const { status, config, game, players } = this.state;
+    if (status !== 'PLAYING' || config.game !== 'termine' || !game?.stop) return null;
+    return new StopMatch(config, game.stop, players, {
+      writingMs: this.settings.scoreDurationOverrideMs,
+      changed: (now) => this.broadcastGame(now),
+      scored: () => this.broadcastProgress(),
+      finish: (now) => this.finish('completed', now),
+    });
+  }
+
+  private broadcastGame(now: number): void {
+    for (const player of this.state.players) {
+      const game = this.gameView(player);
+      if (game) this.send(player.id, serverEvent('game:view', { game, serverNow: now }));
+    }
+  }
+
+  /** Tras cada acierto: ¿completó el tablero?, ¿acabó la partida? */
+  private afterHit(player: PlayerState, game: GameState, elapsed: number, now: number): void {
+    if (progressOf(player) === game.total) {
       player.status = 'finished';
       player.finishedMs = elapsed;
       const faster = this.state.players.filter((p) => p.finishedMs !== null && p.finishedMs < elapsed).length;
-      this.send('all', serverEvent('game:player-finished', { playerId, elapsedMs: elapsed, position: faster + 1 }));
+      this.send('all', serverEvent('game:player-finished', { playerId: player.id, elapsedMs: elapsed, position: faster + 1 }));
     }
     this.broadcastProgress();
     this.finishIfDone(now);
@@ -300,6 +391,7 @@ export class Room {
     if (state.status === 'COUNTDOWN' && game && now >= game.startsAt) this.beginPlaying(game, now);
     // El límite de tiempo va antes que los abandonos: a igualdad de instante, la partida ya terminó.
     if (state.status === 'PLAYING' && game?.endsAt && now >= game.endsAt) this.finish('time', game.endsAt);
+    this.stopMatch()?.tick(now);
 
     for (const p of [...state.players]) {
       if (p.connected || p.disconnectedAt === null || p.status === 'abandoned') continue;
@@ -322,6 +414,8 @@ export class Room {
     if (state.status === 'CANCELLED') return null;
     if (state.status === 'COUNTDOWN' && state.game) times.push(state.game.startsAt);
     if (state.status === 'PLAYING' && state.game?.endsAt) times.push(state.game.endsAt);
+    const stop = this.stopMatch();
+    if (stop) times.push(stop.deadline);
     for (const p of state.players) {
       if (!p.connected && p.disconnectedAt !== null && p.status !== 'abandoned') {
         times.push(p.disconnectedAt + settings.reconnectGraceMs);
@@ -361,13 +455,15 @@ export class Room {
   private beginPlaying(game: GameState, now: number): void {
     const { config } = this.state;
     const duration =
-      config.mode === 'race'
-        ? this.settings.raceLimitMs
+      config.game === 'termine' ? StopMatch.maxDuration(config)
+      : config.mode === 'race'
+        ? this.settings.raceLimitMs * RACE_FACTOR[config.game]
         : (this.settings.scoreDurationOverrideMs ?? config.durationSec * 1000);
     // El inicio oficial es el instante real del cambio de estado, idéntico para todos.
     game.startedAt = now;
     game.endsAt = now + duration;
     transition(this.state, 'PLAYING');
+    this.stopMatch()?.begin(now);
     this.broadcastRoom();
     for (const player of this.state.players) {
       const view = this.gameView(player);
@@ -378,20 +474,25 @@ export class Room {
   private gameView(player: PlayerState): PlayerGameView | null {
     const { game, status, config } = this.state;
     const board = this.boards[player.id];
-    if (!game?.startedAt || !game.endsAt || !board) return null;
+    if (!game?.startedAt || !game.endsAt) return null;
     if (status !== 'PLAYING' && status !== 'FINISHED') return null;
-    return {
+    const common = {
       gameId: game.id,
       mode: config.mode,
-      size: board.size,
-      rows: board.rows,
-      words: game.words,
       startedAt: game.startedAt,
       endsAt: game.endsAt,
-      found: player.found,
       score: player.score,
       finishedElapsedMs: player.finishedMs,
     };
+    if (config.game === 'termine') return game.stop && { ...common, ...new StopMatch(config, game.stop, this.state.players).view(player.id) };
+    if (!board) return null;
+    if (isCrossword(board)) {
+      const solved = player.solved.map((entry) => ({ entry, answer: board.entries[entry]?.answer ?? '' }));
+      return { ...common, game: 'cruzao', puzzle: publicView(board), solved };
+    }
+    return isSudoku(board)
+      ? { ...common, game: 'suquika', puzzle: board.puzzle, placed: player.placed, missed: player.missed }
+      : { ...common, game: 'sopa-boba', size: board.size, rows: board.rows, words: game.words, found: player.found };
   }
 
   private dropPlayer(playerId: string, now: number): void {
@@ -418,6 +519,7 @@ export class Room {
     if (state.status === 'PLAYING') {
       this.broadcastProgress();
       this.finishIfDone(now);
+      this.stopMatch()?.presenceChanged(now);
     }
   }
 
@@ -431,12 +533,17 @@ export class Room {
     else this.state.emptySince ??= now;
   }
 
-  /** Acaba cuando nadie sigue jugando, o cuando solo falta una persona y alguien ya completó su tablero. */
+  /**
+   * Acaba cuando nadie sigue jugando o cuando solo falta una persona y alguien ya completó su tablero.
+   * En carrera también si los demás agotaron sus errores: quien queda ya ganó.
+   */
   private finishIfDone(now: number): void {
-    const active = this.state.players.filter((p) => p.status === 'active').length;
-    const anyFinished = this.state.players.some((p) => p.status === 'finished');
-    if (active > (anyFinished ? 1 : 0)) return;
-    this.finish(anyFinished ? 'completed' : 'abandoned', now);
+    const count = (status: PlayerState['status']): number => this.state.players.filter((p) => p.status === status).length;
+    const [active, finished, out] = [count('active'), count('finished'), count('out')];
+    // Termine se juega contra alguien: con una sola persona no hay ronda posible.
+    const isDecided = finished > 0 || this.state.config.game === 'termine' || (out > 0 && this.state.config.mode === 'race');
+    if (active > (isDecided ? 1 : 0)) return;
+    this.finish(active + finished + out > 0 ? 'completed' : 'abandoned', now);
   }
 
   private finish(reason: FinishReason, at: number): void {
@@ -444,7 +551,7 @@ export class Room {
     const { game, config } = state;
     if (!game?.startedAt) return;
     transition(state, 'FINISHED');
-    const rows = rankPlayers(state.players, config.mode, game.words.length, at - game.startedAt);
+    const rows = rankPlayers(state.players, config.mode, game.total, at - game.startedAt);
     state.results = { gameId: game.id, mode: config.mode, reason, rows, finishedAt: at };
     state.closesAt = at + this.settings.finishedTtlMs;
     this.effects.push({ kind: 'save-results' });
@@ -477,7 +584,7 @@ export class Room {
 
   private broadcastProgress(): void {
     const players: ProgressRow[] = this.state.players.map((p) => ({
-      id: p.id, found: p.found.length, score: p.score, status: p.status,
+      id: p.id, found: progressOf(p), score: p.score, status: p.status,
     }));
     this.send('all', serverEvent('game:progress', { players }));
   }
@@ -513,7 +620,7 @@ function playerView(p: PlayerState): PlayerView {
     ready: p.ready,
     connected: p.connected,
     status: p.status,
-    found: p.found.length,
+    found: progressOf(p),
     score: p.score,
     wantsRematch: p.wantsRematch,
   };

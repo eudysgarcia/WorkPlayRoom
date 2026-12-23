@@ -1,5 +1,9 @@
+import type { CrosswordPuzzle } from '@sopa/crossword-engine';
 import type { Board, Word } from '@sopa/engine';
-import type { FoundWord, GameResults, PlayerStatus, RoomConfig, RoomStatus } from '@sopa/shared';
+import { roomConfigSchema } from '@sopa/shared';
+import type { FoundWord, GameResults, PlacedDigit, PlayerStatus, RoomConfig, RoomStatus, StopPhase } from '@sopa/shared';
+import type { StopPoints } from '@sopa/stop-game-engine';
+import type { SudokuBoard } from '@sopa/sudoku-engine';
 
 export interface PlayerState {
   id: string;
@@ -9,19 +13,50 @@ export interface PlayerState {
   connected: boolean;
   disconnectedAt: number | null;
   status: PlayerStatus;
+  /** Sopa Boba: palabras halladas. */
   found: FoundWord[];
+  /** Suquika: casillas resueltas. */
+  placed: PlacedDigit[];
+  /** Suquika: errores cometidos. */
+  missed: PlacedDigit[];
+  /** Cruzao: entradas resueltas. */
+  solved: number[];
+  /** Termine: respuestas válidas de las rondas cerradas. */
+  valid: number;
   score: number;
-  /** Milisegundos de partida en los que logró su última palabra. */
+  /** Milisegundos de partida en los que logró su último acierto. */
   lastFoundMs: number;
   finishedMs: number | null;
   wantsRematch: boolean;
 }
 
+/** Termine: la ronda en curso. */
+export interface StopState {
+  /** Una por ronda, elegidas al empezar. */
+  letters: string[];
+  /** Desde 0. */
+  round: number;
+  phase: StopPhase;
+  phaseEndsAt: number;
+  answers: Record<string, string[]>;
+  done: string[];
+  ready: string[];
+  stoppedBy: string | null;
+  /** `jugador:categoría` → puntos que le puso la sala. */
+  marks: Record<string, { points: StopPoints; by: string }>;
+  /** Quienes puntuaron en esta ronda, desde que acaba la revisión. */
+  scored: string[] | null;
+}
+
 export interface GameState {
   id: string;
   seed: string;
+  /** Sopa Boba: las mismas para todos. Vacía en los demás juegos. */
   words: Word[];
+  /** Palabras, casillas o respuestas posibles. */
+  total: number;
   startsAt: number;
+  stop: StopState | null;
   startedAt: number | null;
   endsAt: number | null;
   fairnessSpread: number;
@@ -43,8 +78,31 @@ export interface RoomState {
   closesAt: number | null;
 }
 
+export type GameBoard = Board | SudokuBoard | CrosswordPuzzle;
 /** Tableros por jugador. Se guardan aparte: no cambian durante la partida. */
-export type BoardMap = Record<string, Board>;
+export type BoardMap = Record<string, GameBoard>;
+
+export const isSudoku = (board: GameBoard): board is SudokuBoard => 'puzzle' in board;
+export const isCrossword = (board: GameBoard): board is CrosswordPuzzle => 'entries' in board;
+
+/** Aciertos de cualquiera de los juegos: en cada partida solo se usa uno de los contadores. */
+export const progressOf = (p: PlayerState): number => p.found.length + p.placed.length + p.solved.length + p.valid;
+
+/** Completa las salas guardadas antes de que hubiera varios juegos. */
+export function upgradeState(state: RoomState): RoomState {
+  state.config = roomConfigSchema.parse(state.config);
+  for (const p of state.players) {
+    p.placed ??= [];
+    p.missed ??= [];
+    p.solved ??= [];
+    p.valid ??= 0;
+  }
+  if (state.game) {
+    state.game.total ??= state.game.words.length;
+    state.game.stop ??= null;
+  }
+  return state;
+}
 
 const TRANSITIONS: Readonly<Record<RoomStatus, readonly RoomStatus[]>> = {
   WAITING: ['READY', 'CANCELLED'],

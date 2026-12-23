@@ -7,13 +7,13 @@ import { isMultiplayerConfigured } from '../../services/config';
 import { useProfile } from '../../stores/profile';
 import { NotConfigured } from './NotConfigured';
 
-export function JoinPage() {
+/** `compact`: la versión del panel, sin pantalla propia. */
+export function JoinForm({ compact = false }: { compact?: boolean }) {
   const navigate = useNavigate();
   const token = useProfile((s) => s.session?.token);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  if (!isMultiplayerConfigured) return <NotConfigured />;
 
   const join = async (): Promise<void> => {
     // También vale pegar el enlace completo.
@@ -32,6 +32,23 @@ export function JoinPage() {
     }
   };
 
+  if (compact) {
+    return (
+      <form className="grid max-w-sm gap-2 lg:w-80" onSubmit={(e) => { e.preventDefault(); void join(); }} noValidate>
+        <label htmlFor="codigo" className="font-medium text-muted">¿Tienes un código de sala?</label>
+        <div className="flex gap-2">
+          <input
+            id="codigo" className={`${INPUT} min-w-0 font-display text-2xl font-extrabold uppercase tracking-[0.14em] placeholder:text-line`}
+            value={text} onChange={(e) => { setText(e.target.value); setError(null); }}
+            placeholder="A82K9B" autoComplete="off" autoCapitalize="characters" spellCheck={false} aria-invalid={error !== null}
+          />
+          <Button type="submit" tone="coral" busy={busy} disabled={text.trim() === ''}>Entrar</Button>
+        </div>
+        {error && <p role="alert" className="font-medium text-coral-text">{error}</p>}
+      </form>
+    );
+  }
+
   return (
     <form className="mx-auto grid max-w-md gap-5" onSubmit={(e) => { e.preventDefault(); void join(); }} noValidate>
       <h1 className="text-4xl">Unirme a una sala</h1>
@@ -49,4 +66,8 @@ export function JoinPage() {
       </Card>
     </form>
   );
+}
+
+export function JoinPage() {
+  return isMultiplayerConfigured ? <JoinForm /> : <NotConfigured />;
 }

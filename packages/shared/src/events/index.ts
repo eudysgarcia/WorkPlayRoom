@@ -1,6 +1,7 @@
+import { STOP_POINTS } from '@sopa/stop-game-engine';
 import { z } from 'zod';
 import { PROTOCOL_VERSION } from '../constants';
-import { cellSchema, reactionSchema, roomConfigSchema, roomNameSchema } from '../schemas';
+import { answersSchema, cellSchema, reactionSchema, roomConfigSchema, roomNameSchema } from '../schemas';
 import type { FinishReason, FoundWord, GameResults, PlayerGameView, PlayerView, RoomView } from '../types';
 
 const empty = z.object({}).default({});
@@ -20,6 +21,13 @@ export const clientEventSchema = z.discriminatedUnion('type', [
   event('player:unready', empty),
   event('game:start', empty),
   event('game:select', z.object({ selectionId: z.number().int().min(0).max(1_000_000), start: cellSchema, end: cellSchema })),
+  event('game:place', z.object({ cell: z.number().int().min(0).max(80), digit: z.number().int().min(1).max(9) })),
+  event('game:word', z.object({ entry: z.number().int().min(0).max(63), letters: z.string().max(20).regex(/^[A-ZÑ]+$/) })),
+  event('stop:answers', z.object({ round: z.number().int().min(1).max(20), answers: answersSchema })),
+  /** `pass`: cierra la hoja con huecos, sin poner en marcha el conteo. */
+  event('stop:done', z.object({ round: z.number().int().min(1).max(20), answers: answersSchema, pass: z.boolean().optional() })),
+  event('stop:mark', z.object({ round: z.number().int().min(1).max(20), playerId: z.uuid(), category: z.number().int().min(0).max(9), points: z.literal(STOP_POINTS) })),
+  event('stop:next', z.object({ round: z.number().int().min(1).max(20), phase: z.enum(['review', 'scores']) })),
   event('reaction:send', z.object({ emoji: reactionSchema })),
 ]);
 export type ClientEvent = z.infer<typeof clientEventSchema>;
@@ -42,7 +50,7 @@ export const ERROR_MESSAGES = {
   NOT_HOST: 'Solo el anfitrión puede hacer eso.',
   NOT_READY: 'Faltan jugadores por marcar que están listos.',
   INVALID_STATE: 'Eso no se puede hacer en este momento.',
-  BOARD_GENERATION: 'No se pudieron armar tableros equilibrados. Prueba con menos palabras, más direcciones o un tablero mayor.',
+  BOARD_GENERATION: 'No se pudieron armar tableros equilibrados. Inténtalo otra vez o cambia la partida.',
   INTERNAL: 'Algo falló en el servidor. Inténtalo otra vez.',
 } as const;
 export type ErrorCode = keyof typeof ERROR_MESSAGES;
@@ -65,6 +73,14 @@ export interface ServerEventMap {
   'game:start': { game: PlayerGameView; serverNow: number };
   'game:select': { selectionId: number; accepted: false; reason: SelectRejection };
   'game:word-found': { selectionId: number; word: FoundWord; score: number; found: number };
+  /** Respuesta a `game:place`. `ignored`: ya estaba resuelta, repite un error ya contado o la partida acabó. */
+  'game:placed': {
+    cell: number; digit: number; outcome: 'correct' | 'wrong' | 'ignored'; score: number; mistakes: number;
+  };
+  /** Respuesta a `game:word`. `ignored`: ya estaba resuelta, no encaja o la partida acabó. */
+  'game:word-checked': { entry: number; letters: string; outcome: 'correct' | 'wrong' | 'ignored'; score: number };
+  /** Termine: la partida vista por esta persona, en cada cambio de fase, cierre de hoja o voto. */
+  'game:view': { game: PlayerGameView; serverNow: number };
   'game:progress': { players: ProgressRow[] };
   'game:player-finished': { playerId: string; elapsedMs: number; position: number };
   'game:finish': { reason: FinishReason };

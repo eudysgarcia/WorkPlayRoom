@@ -43,7 +43,7 @@ export async function saveProfile(page: Page, name: string, button: string): Pro
 }
 
 export async function createRoom(page: Page, name: string, setup?: () => Promise<void>): Promise<string> {
-  await page.goto('./');
+  await page.goto('./#/sopa-boba');
   await page.getByRole('link', { name: 'Crear una sala' }).click();
   await saveProfile(page, name, 'Continuar');
   await page.getByText('Fácil', { exact: true }).click();

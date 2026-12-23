@@ -12,6 +12,10 @@ pnpm db:remote                             # crea las tablas
 pnpm run deploy                            # muestra la URL https://sopa-boba.sopa-backend.workers.dev
 ```
 
+En cada actualización repite `pnpm db:remote` si hay migraciones nuevas, y **antes** que `pnpm run deploy`.
+
+La versión con Suquika, Cruzao y Termine necesita `0002_games_by_type.sql` y `0003_daily_attempts.sql`. El orden es migraciones, backend y web: la web nueva usa mensajes que el backend anterior no conoce.
+
 Si tu acceso tiene varias cuentas de Cloudflare, exporta antes `CLOUDFLARE_ACCOUNT_ID`.
 
 El `database_id` no es un secreto y se versiona. `ALLOWED_ORIGINS`, en `wrangler.toml`, debe contener el origen de la web (`https://eudysgarcia.github.io`, sin ruta). Los orígenes `localhost` incluidos permiten probar la web local contra producción; quítalos si no lo necesitas.

@@ -11,6 +11,7 @@ import { buildGameRecord, saveGame } from '../persistence/games';
 import type { GameRecord } from '../persistence/games';
 import { createRoomState, Room, RoomError } from './room';
 import type { Effect } from './room';
+import { upgradeState } from './state';
 import type { BoardMap, RoomState } from './state';
 import { TokenBucket } from './token-bucket';
 
@@ -56,7 +57,7 @@ export class RoomObject extends DurableObject<Env> {
       const state = await ctx.storage.get<RoomState>('room');
       this.pendingSave = (await ctx.storage.get<PendingSave>('pendingSave')) ?? null;
       if (!state) return;
-      this.room = this.buildRoom(state, (await ctx.storage.get<BoardMap>('boards')) ?? {});
+      this.room = this.buildRoom(upgradeState(state), (await ctx.storage.get<BoardMap>('boards')) ?? {});
       // Tras un reinicio puede haber jugadores marcados como conectados cuyo socket ya no existe.
       const online = new Set(this.joinedSockets().map(([, a]) => a.id));
       for (const p of state.players) {
@@ -168,6 +169,12 @@ export class RoomObject extends DurableObject<Env> {
       case 'player:unready': return room.setReady(id, false);
       case 'game:start': return room.start(id, now);
       case 'game:select': return room.select(id, event.payload, now);
+      case 'game:place': return room.place(id, event.payload, now);
+      case 'game:word': return room.word(id, event.payload, now);
+      case 'stop:answers': return room.stop().write(id, event.payload);
+      case 'stop:done': return room.stop().done(id, event.payload, now);
+      case 'stop:mark': return room.stop().mark(id, event.payload, now);
+      case 'stop:next': return room.stop().next(id, event.payload, now);
       case 'reaction:send': return room.react(id, event.payload.emoji);
       case 'room:join':
       case 'session:resume': return;

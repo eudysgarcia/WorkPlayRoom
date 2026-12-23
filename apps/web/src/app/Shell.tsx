@@ -4,10 +4,18 @@ import { useEffect } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { Avatar } from '../components/Avatar';
 import { Toasts } from '../components/Toasts';
+import { APP_NAME, asGameId, GAMES } from '../features/games';
 import { useProfile } from '../stores/profile';
 
 /** Pantallas de juego: sin cabecera, para darle todo el alto al tablero. */
-const isImmersive = (path: string): boolean => path.startsWith('/room/') || path === '/solo/jugar';
+const isImmersive = (path: string): boolean => path.startsWith('/room/') || path.endsWith('/solo/jugar');
+
+/** Un nivel arriba: de las pantallas de un juego a su portada, y de ahí al panel. */
+function parentOf(path: string): { to: string; label: string } {
+  const [first, second] = path.split('/').slice(1);
+  const game = second ? (asGameId(first) ?? (first === 'crear' || first === 'estadisticas' ? asGameId(second) : null)) : null;
+  return game ? { to: `/${game}`, label: GAMES[game].name } : { to: '/', label: APP_NAME };
+}
 
 export function Shell() {
   const { pathname } = useLocation();
@@ -17,14 +25,15 @@ export function Shell() {
     void scrollTo(0, 0);
   }, [pathname]);
   const isHome = pathname === '/';
+  const parent = parentOf(pathname);
 
   return (
     <div className="flex min-h-dvh flex-col px-4 pb-10 sm:px-6">
       {!isImmersive(pathname) && (
         <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-2 py-4">
           {isHome ? <span /> : (
-            <Link to="/" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full pr-1 font-display text-xl font-extrabold">
-              <ArrowLeft className="size-5" aria-hidden /> <span className="pt-1">Inicio</span>
+            <Link to={parent.to} className="inline-flex min-h-11 min-w-0 shrink items-center gap-2 rounded-full pr-1 font-display text-xl font-extrabold">
+              <ArrowLeft className="size-5 shrink-0" aria-hidden /> <span className="truncate pt-1">{parent.label}</span>
             </Link>
           )}
           <nav aria-label="Cuenta" className="flex min-w-0 items-center gap-2">

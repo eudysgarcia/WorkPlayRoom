@@ -22,14 +22,14 @@ async function share({ result, dailyDate }: SoloOutcome): Promise<void> {
 export function SoloResultPage() {
   const navigate = useNavigate();
   const { outcome, game, start } = useSolo();
-  if (!outcome) return <Navigate to={game ? '/solo/jugar' : '/solo'} replace />;
+  if (!outcome) return <Navigate to={game ? '/sopa-boba/solo/jugar' : '/sopa-boba/solo'} replace />;
   const { result, isRecord, previousBest, pending, dailyDate, config, durationMs } = outcome;
   const best = isRecord ? result : previousBest;
 
   const again = (): void => {
     try {
       start(result.kind === 'timed' ? 'timed' : 'classic', config, durationMs);
-      void navigate('/solo/jugar');
+      void navigate('/sopa-boba/solo/jugar');
     } catch (error) {
       if (!(error instanceof EngineError)) throw error;
       toast(error.message, 'bad');
@@ -65,9 +65,9 @@ export function SoloResultPage() {
         <Card><h2 className="mb-3 text-2xl">Te faltaron</h2><p className="text-lg text-muted">{pending.join(' · ')}</p></Card>
       )}
       <div className="flex flex-wrap gap-4">
-        {dailyDate ? <LinkButton to="/solo">Jugar otra</LinkButton> : <Button onClick={again}>Jugar otra vez</Button>}
+        {dailyDate ? <LinkButton to="/sopa-boba/solo">Jugar otra</LinkButton> : <Button onClick={again}>Jugar otra vez</Button>}
         <Button tone="mango" onClick={() => void share(outcome)}><Share2 className="size-5" aria-hidden /> Compartir</Button>
-        <LinkButton to="/" tone="plain">Volver al inicio</LinkButton>
+        <LinkButton to="/sopa-boba" tone="plain">Volver a Sopa Boba</LinkButton>
       </div>
     </div>
   );
