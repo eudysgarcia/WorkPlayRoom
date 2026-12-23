@@ -1,5 +1,7 @@
 # Sopa Boba
 
+**[Jugar](https://eudysgarcia.github.io/SopaBoba/)**
+
 Sopa de letras en español para jugar en solitario o en salas privadas de 2 a 8 personas, en tiempo real y sin registro. En cada sala todos buscan las mismas palabras, pero cada quien recibe un tablero distinto y de dificultad equivalente.
 
 ## Empezar

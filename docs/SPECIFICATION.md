@@ -15,6 +15,6 @@ Qué debe cumplir el producto y dónde se comprueba.
 | 13 | Revancha con tableros nuevos | `multiplayer/game`, `e2e/multiplayer` |
 | 14 | Resultados y desempates | `unit/room` |
 | 15 | Web bajo un subdirectorio, como en GitHub Pages | Todas las E2E |
-| 16 | Backend en Cloudflare | Pendiente del primer despliegue |
+| 16 | Backend en Cloudflare | E2E contra el sitio publicado (`E2E_BASE_URL`) |
 
 Fuera del alcance actual: cuentas, chat libre, otros idiomas y clasificación diaria en línea (las tablas ya existen).
