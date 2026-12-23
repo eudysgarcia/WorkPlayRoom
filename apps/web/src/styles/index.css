@@ -1,0 +1,106 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/baloo-2';
+@import '@fontsource-variable/rubik';
+
+@custom-variant dark (&:where([data-theme='dark'] *));
+
+/* Los colores toman su nombre de los sabores: taro, mango, flor de guisante, fresa y matcha. */
+:root {
+  --bg: #f3ecfb;
+  --surface: #ffffff;
+  --sunken: #ebe1f7;
+  --ink: #2e1f47;
+  --muted: #685a82;
+  --line: #ddd0ef;
+  --taro: #7b4fd0;
+  --taro-deep: #56319f;
+  --taro-text: #6438b8;
+  --mango: #ffc53d;
+  --mango-deep: #d99a10;
+  --pea: #6fb0ff;
+  --pea-deep: #3c7fd6;
+  --coral: #ff7e70;
+  --coral-deep: #d9503f;
+  --coral-text: #b8321f;
+  --matcha: #5cc98a;
+  --matcha-deep: #34985f;
+  --matcha-text: #1d7443;
+  --pearl: #2e1f47;
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --bg: #1b122d;
+  --surface: #291d41;
+  --sunken: #130c21;
+  --ink: #f7f1ff;
+  --muted: #b9aad6;
+  --line: #45355f;
+  --taro: #8a5fe0;
+  --taro-deep: #5f3aae;
+  --taro-text: #c3a6ff;
+  --coral-text: #ff9b8f;
+  --matcha-text: #7fe0a8;
+  --pearl: #0f0819;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-taro: var(--taro);
+  --color-taro-deep: var(--taro-deep);
+  --color-taro-text: var(--taro-text);
+  --color-mango: var(--mango);
+  --color-mango-deep: var(--mango-deep);
+  --color-pea: var(--pea);
+  --color-pea-deep: var(--pea-deep);
+  --color-coral: var(--coral);
+  --color-coral-deep: var(--coral-deep);
+  --color-coral-text: var(--coral-text);
+  --color-matcha: var(--matcha);
+  --color-matcha-deep: var(--matcha-deep);
+  --color-matcha-text: var(--matcha-text);
+  --color-pearl: var(--pearl);
+  --color-night: #2e1f47;
+  --font-sans: 'Rubik Variable', system-ui, sans-serif;
+  --font-display: 'Baloo 2 Variable', 'Rubik Variable', system-ui, sans-serif;
+  --radius-card: 1.75rem;
+  --animate-pop: pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
+  --animate-bob: bob 1.1s ease-in-out infinite;
+  @keyframes pop {
+    0% { transform: scale(0.6); }
+    100% { transform: scale(1); }
+  }
+  @keyframes bob {
+    50% { transform: translateY(-45%); }
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-bg text-ink font-sans antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, h3 {
+    @apply font-display font-extrabold leading-none text-balance;
+  }
+  button:not(:disabled), [role='button'] { cursor: pointer; }
+  :focus-visible {
+    outline: 3px solid var(--pea-deep);
+    outline-offset: 3px;
+  }
+  dialog { margin: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -8,6 +8,6 @@ export default defineConfig(({ mode }) => {
     // GitHub Pages sirve el proyecto bajo /<repositorio>/.
     base: env['VITE_BASE_PATH'] ?? '/',
     plugins: [react(), tailwindcss()],
-    build: { target: 'es2022' },
+    build: { target: 'es2022', chunkSizeWarningLimit: 700 },
   };
 });

@@ -1,0 +1,79 @@
+import type { GameResults, ResultRow, RoomView } from '@sopa/shared';
+import { RotateCcw, Share2 } from 'lucide-react';
+import { motion } from 'motion/react';
+import { Avatar } from '../../components/Avatar';
+import { PearlRain } from '../../components/PearlRain';
+import { Button } from '../../components/ui';
+import { formatDuration, plural } from '../../services/format';
+import { shareText } from '../../services/share';
+import { sendRoom, useRoom } from '../../stores/room';
+import { toast } from '../../stores/toasts';
+
+const MEDALS = ['🥇', '🥈', '🥉'] as const;
+
+function detail(row: ResultRow, mode: GameResults['mode']): string {
+  if (row.abandoned) return `Abandonó con ${plural(row.found, 'palabra', 'palabras')}`;
+  if (mode === 'race') return row.completed ? 'Tablero completo' : `${row.found} de ${row.total} palabras`;
+  return `${row.found} de ${row.total} palabras en ${formatDuration(row.elapsedMs)}`;
+}
+
+function headline(results: GameResults, you: string | null): string {
+  const winners = results.rows.filter((r) => r.position === 1 && !r.abandoned);
+  const [first] = winners;
+  if (!first) return 'Nadie terminó esta vez';
+  if (winners.length > 1) return winners.some((w) => w.playerId === you) ? '¡Empataste en la cima!' : `Empate entre ${winners.map((w) => w.nickname).join(' y ')}`;
+  return first.playerId === you ? '¡Ganaste!' : `Ganó ${first.nickname}`;
+}
+
+export function RoomResults({ room, results }: { room: RoomView; results: GameResults }) {
+  const you = useRoom((s) => s.you);
+  const isHost = room.hostId === you;
+  const mine = results.rows.find((r) => r.playerId === you);
+  const me = room.players.find((p) => p.id === you);
+  const voters = room.players.filter((p) => p.wantsRematch && p.id !== you);
+  const metric = (r: ResultRow): string => (results.mode === 'score' ? `${r.score}` : r.completed ? formatDuration(r.elapsedMs) : '—');
+
+  const share = async (): Promise<void> => {
+    const rows = results.rows.map((r) => `${MEDALS[r.position - 1] ?? `${r.position}.`} ${r.nickname} · ${results.mode === 'score' ? `${r.score} puntos` : r.completed ? formatDuration(r.elapsedMs) : `${r.found}/${r.total}`}`);
+    const outcome = await shareText(`Sopa Boba · ${room.name}\n${rows.join('\n')}\n`, location.origin + location.pathname);
+    if (outcome === 'copied') toast('Resultado copiado', 'good');
+    if (outcome === 'failed') toast('No se pudo copiar', 'bad');
+  };
+
+  return (
+    <div className="mx-auto grid max-w-2xl gap-6 pt-6">
+      {mine?.position === 1 && !mine.abandoned && <PearlRain />}
+      <div>
+        <p className="mb-2 text-lg text-muted">{room.name}{results.reason === 'time' && ' · se acabó el tiempo'}</p>
+        <h1 className="text-5xl break-words sm:text-6xl">{headline(results, you)}</h1>
+      </div>
+      <ol className="grid gap-2" aria-label="Clasificación">
+        {results.rows.map((r, i) => (
+          <motion.li
+            key={r.playerId} data-testid="result-row"
+            initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.07 }}
+            className={`flex items-center gap-3 rounded-2xl p-3 pr-5 ${r.position === 1 && !r.abandoned ? 'bg-mango py-5 text-night' : 'bg-surface'} ${r.playerId === you ? 'ring-4 ring-taro' : ''}`}
+          >
+            <span className="w-8 text-center font-display text-3xl font-extrabold leading-none">{r.position}</span>
+            <Avatar index={r.avatar} size={r.position === 1 ? 64 : 48} dimmed={r.abandoned} className="rounded-full" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-lg font-medium">{r.nickname}{r.playerId === you && ' (tú)'}</p>
+              <p className={r.position === 1 && !r.abandoned ? 'text-night/80' : 'text-muted'}>{detail(r, results.mode)}</p>
+            </div>
+            <span className="text-right font-display text-2xl font-extrabold leading-none tabular-nums sm:text-3xl">{metric(r)}{results.mode === 'score' && <span className="block text-sm font-medium">puntos</span>}</span>
+          </motion.li>
+        ))}
+      </ol>
+      <div className="flex flex-wrap gap-4">
+        <Button size="lg" disabled={!isHost && me?.wantsRematch === true} onClick={() => sendRoom('room:rematch', {})}><RotateCcw className="size-5" aria-hidden /> Revancha</Button>
+        <Button tone="mango" size="lg" onClick={() => void share()}><Share2 className="size-5" aria-hidden /> Compartir</Button>
+        <Button tone="plain" size="lg" onClick={() => sendRoom('room:leave', {})}>Volver al inicio</Button>
+      </div>
+      <p role="status" className="min-h-6 text-muted">
+        {isHost
+          ? voters.length > 0 ? `${voters.map((v) => v.nickname).join(', ')} ${voters.length === 1 ? 'quiere' : 'quieren'} la revancha.` : 'La revancha lleva a todos de vuelta a la sala, donde puedes cambiar la partida.'
+          : me?.wantsRematch ? 'Pediste la revancha. Falta que el anfitrión la acepte.' : ''}
+      </p>
+    </div>
+  );
+}
