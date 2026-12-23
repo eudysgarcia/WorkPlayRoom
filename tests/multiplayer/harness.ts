@@ -138,7 +138,9 @@ export class TestServer {
     const host = sessions[0];
     if (!host) throw new Error('sin anfitrión');
     const code = await this.createRoom(host.token, config);
-    const players = await Promise.all(sessions.map((s) => TestPlayer.join(this, code, s)));
+    // En orden: el liderazgo se hereda por orden de llegada y las pruebas dependen de él.
+    const players: TestPlayer[] = [];
+    for (const s of sessions) players.push(await TestPlayer.join(this, code, s));
     for (const p of players.slice(1)) p.send('player:ready', {});
     await players[0]?.until((p) => p.room?.status === 'READY');
     return { code, players };

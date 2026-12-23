@@ -1,4 +1,4 @@
-import { boardProblems, findOccurrences, wordPoints } from '@sopa/engine';
+import { boardProblems, directionBetween, findOccurrences, reverseLetters, wordPoints } from '@sopa/engine';
 import { DIFFICULTY_PRESETS } from '@sopa/shared';
 import type { MultiplayerStats, RoomPreview } from '@sopa/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -102,9 +102,11 @@ describe.concurrent('partida', () => {
         expect(hits).toHaveLength(1);
         const hit = hits[0];
         if (!hit) throw new Error();
-        return { word, ...hit };
+        // Un palíndromo (OSO) se lee igual en ambos sentidos: vale si alguno de los dos está permitido.
+        const reversed = directionBetween(hit.end, hit.start);
+        const flip = word.letters === reverseLetters(word.letters) && !preset.directions.includes(hit.direction) && reversed;
+        return flip ? { word, start: hit.end, end: hit.start, direction: reversed } : { word, ...hit };
       });
-      // Los palíndromos pueden leerse al revés; el resto debe respetar las direcciones de la sala.
       expect(boardProblems({ size: game.size, rows: game.rows, placements }, preset.directions)).toEqual([]);
       expect(Object.keys(game)).not.toContain('placements');
     }
