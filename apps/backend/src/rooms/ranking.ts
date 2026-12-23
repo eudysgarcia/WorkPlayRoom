@@ -1,0 +1,50 @@
+import type { GameMode, ResultRow } from '@sopa/shared';
+import type { PlayerState } from './state';
+
+/**
+ * Clasificación final.
+ *  - Carrera: primero quien completa, por tiempo; después, por palabras halladas y rapidez.
+ *  - Puntuación: por puntos y, a igualdad, por quien los alcanzó antes.
+ *  - Quien abandona queda detrás de los demás.
+ * Si persiste la igualdad, comparten posición (1, 1, 3…).
+ */
+export function rankPlayers(
+  players: readonly PlayerState[],
+  mode: GameMode,
+  totalWords: number,
+  gameMs: number,
+): ResultRow[] {
+  const sortKey = (p: PlayerState): number[] => {
+    const abandoned = p.status === 'abandoned' ? 1 : 0;
+    if (mode === 'score') return [abandoned, -p.score, p.lastFoundMs];
+    const finished = p.finishedMs !== null;
+    return [abandoned, finished ? 0 : 1, finished ? 0 : -p.found.length, p.finishedMs ?? p.lastFoundMs];
+  };
+  const compare = (a: number[], b: number[]): number => {
+    for (let i = 0; i < a.length; i++) {
+      const diff = (a[i] ?? 0) - (b[i] ?? 0);
+      if (diff !== 0) return diff;
+    }
+    return 0;
+  };
+  const sorted = players.map((p) => ({ p, key: sortKey(p) })).sort((a, b) => compare(a.key, b.key));
+
+  const rows: ResultRow[] = [];
+  sorted.forEach(({ p, key }, index) => {
+    const previous = sorted[index - 1];
+    const tied = previous !== undefined && compare(previous.key, key) === 0;
+    rows.push({
+      playerId: p.id,
+      nickname: p.nickname,
+      avatar: p.avatar,
+      position: tied ? (rows[index - 1]?.position ?? index + 1) : index + 1,
+      score: p.score,
+      found: p.found.length,
+      total: totalWords,
+      elapsedMs: mode === 'race' ? (p.finishedMs ?? gameMs) : p.lastFoundMs,
+      completed: p.finishedMs !== null,
+      abandoned: p.status === 'abandoned',
+    });
+  });
+  return rows;
+}

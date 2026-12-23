@@ -1,0 +1,519 @@
+import {
+  checkSelection, EngineError, generateFairBoards, pickWords, wordPoints,
+} from '@sopa/engine';
+import { CLOSE_CODES, ERROR_MESSAGES, levelsFor, MAX_PLAYERS, MIN_PLAYERS, serverEvent } from '@sopa/shared';
+import type {
+  ClientPayload, CreateRoomInput, ErrorCode, FinishReason, PlayerGameView, PlayerView, Profile, ProgressRow, Reaction,
+  RoomPreview, RoomView, SelectRejection, ServerEvent,
+} from '@sopa/shared';
+import { rankPlayers } from './ranking';
+import type { RoomSettings } from './settings';
+import { transition } from './state';
+import type { BoardMap, GameState, PlayerState, RoomState } from './state';
+
+/** Lo que el adaptador debe hacer después de una operación, en orden. */
+export type Effect =
+  | { kind: 'send'; to: string | 'all'; event: ServerEvent }
+  | { kind: 'disconnect'; playerId: string; code: number }
+  | { kind: 'boards-changed' }
+  | { kind: 'save-results' }
+  | { kind: 'destroy'; reason: 'expired' | 'empty' };
+
+export class RoomError extends Error {
+  constructor(readonly code: ErrorCode) {
+    super(ERROR_MESSAGES[code]);
+    this.name = 'RoomError';
+  }
+}
+
+export function createRoomState(
+  code: string,
+  input: CreateRoomInput,
+  host: Profile & { id: string },
+  now: number,
+): RoomState {
+  return {
+    code,
+    name: input.name,
+    status: 'WAITING',
+    hostId: host.id,
+    config: input.config,
+    // El creador ocupa su sitio desde ya; tiene el margen de reconexión para abrir el socket.
+    players: [{ ...newPlayer(host), connected: false, disconnectedAt: now }],
+    game: null,
+    results: null,
+    kicked: [],
+    emptySince: now,
+    closesAt: null,
+  };
+}
+
+function newPlayer(profile: Profile & { id: string }): PlayerState {
+  return {
+    id: profile.id,
+    nickname: profile.nickname,
+    avatar: profile.avatar,
+    ready: false,
+    connected: true,
+    disconnectedAt: null,
+    status: 'active',
+    found: [],
+    score: 0,
+    lastFoundMs: 0,
+    finishedMs: null,
+    wantsRematch: false,
+  };
+}
+
+/**
+ * Reglas de una sala. No conoce Cloudflare, sockets ni el reloj: recibe `now` y acumula efectos,
+ * de modo que se puede probar entera de forma determinista.
+ */
+export class Room {
+  private effects: Effect[] = [];
+
+  constructor(
+    readonly state: RoomState,
+    public boards: BoardMap,
+    private readonly settings: RoomSettings,
+    private readonly randomId: () => string,
+  ) {}
+
+  takeEffects(): Effect[] {
+    const out = this.effects;
+    this.effects = [];
+    return out;
+  }
+
+  // ── Entrada y salida ────────────────────────────────────────────────────────
+
+  blockedReason(playerId: string | null): RoomPreview['blocked'] {
+    const { status, players, kicked, config, results } = this.state;
+    if (playerId && kicked.includes(playerId)) return 'KICKED';
+    const seat = players.find((p) => p.id === playerId);
+    if (seat && seat.status !== 'abandoned') return null;
+    if (status === 'COUNTDOWN' || status === 'PLAYING' || status === 'CANCELLED') return 'GAME_IN_PROGRESS';
+    // En resultados solo puede volver quien jugó esa partida.
+    if (status === 'FINISHED' && !results?.rows.some((r) => r.playerId === playerId)) return 'GAME_IN_PROGRESS';
+    if (!seat && players.length >= config.maxPlayers) return 'ROOM_FULL';
+    return null;
+  }
+
+  /** Entrar por primera vez o recuperar el asiento; nunca duplica la participación. */
+  join(profile: Profile & { id: string }, now: number): void {
+    const blocked = this.blockedReason(profile.id);
+    if (blocked) throw new RoomError(blocked);
+    const { players } = this.state;
+    let player = this.find(profile.id);
+    if (player) {
+      const inGame = this.state.status === 'PLAYING' || this.state.status === 'COUNTDOWN';
+      if (!inGame) {
+        player.nickname = profile.nickname;
+        player.avatar = profile.avatar;
+        if (player.status === 'abandoned') player.status = 'active';
+      }
+      player.connected = true;
+      player.disconnectedAt = null;
+    } else {
+      player = newPlayer(profile);
+      players.push(player);
+    }
+    if (!this.find(this.state.hostId)) this.state.hostId = player.id;
+    this.state.emptySince = null;
+    this.refreshReadiness();
+    this.send(player.id, serverEvent('session:resume', {
+      you: player.id,
+      room: this.view(),
+      game: this.gameView(player),
+      startsAt: this.state.status === 'COUNTDOWN' ? (this.state.game?.startsAt ?? null) : null,
+      serverNow: now,
+    }));
+    this.send('all', serverEvent('player:connected', { playerId: player.id }));
+    this.broadcastRoom();
+  }
+
+  disconnect(playerId: string, now: number): void {
+    const player = this.find(playerId);
+    if (!player?.connected) return;
+    player.connected = false;
+    player.disconnectedAt = now;
+    this.noteEmptiness(now);
+    this.refreshReadiness();
+    this.send('all', serverEvent('player:disconnected', { playerId, graceMs: this.settings.reconnectGraceMs }));
+    this.broadcastRoom();
+  }
+
+  leave(playerId: string, now: number): void {
+    if (!this.find(playerId)) return;
+    this.effects.push({ kind: 'disconnect', playerId, code: CLOSE_CODES.left });
+    this.dropPlayer(playerId, now);
+  }
+
+  kick(byId: string, targetId: string, now: number): void {
+    this.requireHost(byId);
+    this.requireStatus('WAITING', 'READY');
+    if (targetId === byId || !this.find(targetId)) throw new RoomError('INVALID_STATE');
+    this.state.kicked.push(targetId);
+    this.send(targetId, serverEvent('room:closed', { reason: 'kicked' }));
+    this.effects.push({ kind: 'disconnect', playerId: targetId, code: CLOSE_CODES.rejected });
+    this.dropPlayer(targetId, now);
+  }
+
+  // ── Sala de espera ──────────────────────────────────────────────────────────
+
+  update(byId: string, change: ClientPayload<'room:update'>): void {
+    this.requireHost(byId);
+    this.requireStatus('WAITING', 'READY');
+    if (change.name !== undefined) this.state.name = change.name;
+    if (change.config !== undefined) {
+      const maxPlayers = Math.min(MAX_PLAYERS, Math.max(change.config.maxPlayers, this.state.players.length));
+      this.state.config = { ...change.config, maxPlayers };
+    }
+    this.broadcastRoom();
+  }
+
+  setReady(playerId: string, ready: boolean): void {
+    this.requireStatus('WAITING', 'READY');
+    this.require(playerId).ready = ready;
+    this.refreshReadiness();
+    this.broadcastRoom();
+  }
+
+  start(byId: string, now: number): void {
+    this.requireHost(byId);
+    if (this.state.status === 'WAITING') throw new RoomError('NOT_READY');
+    this.requireStatus('READY');
+    const { config, players } = this.state;
+    const seed = this.randomId();
+    const levels = levelsFor(config.difficulty);
+    try {
+      const words = pickWords({
+        theme: config.theme,
+        count: config.wordCount,
+        size: config.size,
+        seed,
+        avoid: this.state.game?.words.map((w) => w.letters) ?? [],
+        ...(levels && { levels }),
+      });
+      const fair = generateFairBoards(
+        { size: config.size, words, directions: config.directions },
+        { seed, count: players.length, tolerance: this.settings.fairnessTolerance },
+      );
+      this.boards = {};
+      players.forEach((p, i) => {
+        const board = fair.boards[i];
+        if (board) this.boards[p.id] = board;
+        Object.assign(p, {
+          status: 'active', found: [], score: 0, lastFoundMs: 0, finishedMs: null, wantsRematch: false,
+        } satisfies Partial<PlayerState>);
+      });
+      this.state.game = {
+        id: this.randomId(),
+        seed,
+        words,
+        startsAt: now + this.settings.countdownMs,
+        startedAt: null,
+        endsAt: null,
+        fairnessSpread: fair.spread,
+        usedFallback: fair.usedFallback,
+      };
+    } catch (error) {
+      if (error instanceof EngineError) throw new RoomError('BOARD_GENERATION');
+      throw error;
+    }
+    this.effects.push({ kind: 'boards-changed' });
+    transition(this.state, 'COUNTDOWN');
+    this.broadcastRoom();
+    this.send('all', serverEvent('game:countdown', { startsAt: this.state.game.startsAt, serverNow: now }));
+  }
+
+  // ── Partida ─────────────────────────────────────────────────────────────────
+
+  select(playerId: string, input: ClientPayload<'game:select'>, now: number): void {
+    const player = this.require(playerId);
+    const { selectionId } = input;
+    const reject = (reason: SelectRejection): void =>
+      this.send(playerId, serverEvent('game:select', { selectionId, accepted: false, reason }));
+    const { game, status, config } = this.state;
+    const board = this.boards[playerId];
+    if (status !== 'PLAYING' || !game?.startedAt || !board || player.status !== 'active') return reject('NOT_PLAYING');
+
+    const result = checkSelection(board, input.start, input.end, new Set(player.found.map((f) => f.letters)));
+    if (!result.ok) return reject(result.reason);
+    const { word, start, end, direction } = result.placement;
+    if (!config.directions.includes(direction)) return reject('DIRECTION_NOT_ALLOWED');
+
+    const elapsed = now - game.startedAt;
+    const found = { letters: word.letters, start, end, points: wordPoints(word.letters.length) };
+    player.found.push(found);
+    player.score += found.points;
+    player.lastFoundMs = elapsed;
+    this.send(playerId, serverEvent('game:word-found', {
+      selectionId, word: found, score: player.score, found: player.found.length,
+    }));
+    if (player.found.length === game.words.length) {
+      player.status = 'finished';
+      player.finishedMs = elapsed;
+      const faster = this.state.players.filter((p) => p.finishedMs !== null && p.finishedMs < elapsed).length;
+      this.send('all', serverEvent('game:player-finished', { playerId, elapsedMs: elapsed, position: faster + 1 }));
+    }
+    this.broadcastProgress();
+    this.finishIfDone(now);
+  }
+
+  react(playerId: string, emoji: Reaction): void {
+    this.require(playerId);
+    this.send('all', serverEvent('reaction', { playerId, emoji }));
+  }
+
+  /** Cualquiera puede pedir la revancha; se concreta cuando la acepta el anfitrión. */
+  rematch(playerId: string, now: number): void {
+    this.requireStatus('FINISHED');
+    const player = this.require(playerId);
+    player.wantsRematch = true;
+    const accepted = playerId === this.state.hostId;
+    this.send('all', serverEvent('room:rematch', { playerId, accepted }));
+    if (accepted) {
+      transition(this.state, 'WAITING');
+      this.state.players = this.state.players.filter((p) => p.status !== 'abandoned');
+      for (const p of this.state.players) {
+        p.ready = p.wantsRematch;
+        p.wantsRematch = false;
+        p.status = 'active';
+      }
+      this.state.results = null;
+      this.state.closesAt = null;
+      this.boards = {};
+      this.effects.push({ kind: 'boards-changed' });
+      this.noteEmptiness(now);
+      this.refreshReadiness();
+    }
+    this.broadcastRoom();
+  }
+
+  // ── Tiempo ──────────────────────────────────────────────────────────────────
+
+  /** Aplica todo lo que ya venció. Se llama con cada alarma y antes de cada mensaje. */
+  tick(now: number): void {
+    const { state, settings } = this;
+    const { game } = state;
+    if (state.status === 'COUNTDOWN' && game && now >= game.startsAt) this.beginPlaying(game, now);
+    // El límite de tiempo va antes que los abandonos: a igualdad de instante, la partida ya terminó.
+    if (state.status === 'PLAYING' && game?.endsAt && now >= game.endsAt) this.finish('time', game.endsAt);
+
+    for (const p of [...state.players]) {
+      if (p.connected || p.disconnectedAt === null || p.status === 'abandoned') continue;
+      if (now >= p.disconnectedAt + settings.reconnectGraceMs) this.dropPlayer(p.id, now);
+    }
+
+    if (state.closesAt !== null && now >= state.closesAt) this.destroy('expired');
+    else if (
+      (state.status === 'WAITING' || state.status === 'READY') &&
+      state.emptySince !== null &&
+      now >= state.emptySince + settings.lobbyIdleMs
+    ) {
+      this.destroy('empty');
+    }
+  }
+
+  nextDeadline(): number | null {
+    const { state, settings } = this;
+    const times: number[] = [];
+    if (state.status === 'CANCELLED') return null;
+    if (state.status === 'COUNTDOWN' && state.game) times.push(state.game.startsAt);
+    if (state.status === 'PLAYING' && state.game?.endsAt) times.push(state.game.endsAt);
+    for (const p of state.players) {
+      if (!p.connected && p.disconnectedAt !== null && p.status !== 'abandoned') {
+        times.push(p.disconnectedAt + settings.reconnectGraceMs);
+      }
+    }
+    if (state.closesAt !== null) times.push(state.closesAt);
+    if ((state.status === 'WAITING' || state.status === 'READY') && state.emptySince !== null) {
+      times.push(state.emptySince + settings.lobbyIdleMs);
+    }
+    return times.length > 0 ? Math.min(...times) : null;
+  }
+
+  // ── Vistas ──────────────────────────────────────────────────────────────────
+
+  view(): RoomView {
+    const { code, name, status, hostId, config, results, closesAt } = this.state;
+    return { code, name, status, hostId, config, results, closesAt, players: this.state.players.map(playerView) };
+  }
+
+  preview(playerId: string | null): RoomPreview {
+    const { code, name, status, config, players, hostId } = this.state;
+    return {
+      code,
+      name,
+      status,
+      config,
+      hostName: players.find((p) => p.id === hostId)?.nickname ?? null,
+      players: players.length,
+      maxPlayers: config.maxPlayers,
+      avatars: players.map((p) => p.avatar),
+      blocked: this.blockedReason(playerId),
+    };
+  }
+
+  // ── Internos ────────────────────────────────────────────────────────────────
+
+  private beginPlaying(game: GameState, now: number): void {
+    const { config } = this.state;
+    const duration =
+      config.mode === 'race'
+        ? this.settings.raceLimitMs
+        : (this.settings.scoreDurationOverrideMs ?? config.durationSec * 1000);
+    // El inicio oficial es el instante real del cambio de estado, idéntico para todos.
+    game.startedAt = now;
+    game.endsAt = now + duration;
+    transition(this.state, 'PLAYING');
+    this.broadcastRoom();
+    for (const player of this.state.players) {
+      const view = this.gameView(player);
+      if (view) this.send(player.id, serverEvent('game:start', { game: view, serverNow: now }));
+    }
+  }
+
+  private gameView(player: PlayerState): PlayerGameView | null {
+    const { game, status, config } = this.state;
+    const board = this.boards[player.id];
+    if (!game?.startedAt || !game.endsAt || !board) return null;
+    if (status !== 'PLAYING' && status !== 'FINISHED') return null;
+    return {
+      gameId: game.id,
+      mode: config.mode,
+      size: board.size,
+      rows: board.rows,
+      words: game.words,
+      startedAt: game.startedAt,
+      endsAt: game.endsAt,
+      found: player.found,
+      score: player.score,
+      finishedElapsedMs: player.finishedMs,
+    };
+  }
+
+  private dropPlayer(playerId: string, now: number): void {
+    const { state } = this;
+    const player = this.find(playerId);
+    if (!player) return;
+    if (state.status === 'PLAYING') {
+      // Conserva su fila para la clasificación, pero ya no compite.
+      if (player.status === 'active') player.status = 'abandoned';
+      player.connected = false;
+      player.disconnectedAt = null;
+    } else {
+      state.players = state.players.filter((p) => p.id !== playerId);
+    }
+    if (state.hostId === playerId) this.transferHost();
+    this.noteEmptiness(now);
+    if (state.status === 'COUNTDOWN' && state.players.length < MIN_PLAYERS) {
+      transition(state, 'WAITING');
+      this.boards = {};
+      this.effects.push({ kind: 'boards-changed' });
+    }
+    this.refreshReadiness();
+    this.broadcastRoom();
+    if (state.status === 'PLAYING') {
+      this.broadcastProgress();
+      this.finishIfDone(now);
+    }
+  }
+
+  private transferHost(): void {
+    const others = this.state.players.filter((p) => p.id !== this.state.hostId && p.status !== 'abandoned');
+    this.state.hostId = (others.find((p) => p.connected) ?? others[0])?.id ?? null;
+  }
+
+  private noteEmptiness(now: number): void {
+    if (this.state.players.some((p) => p.connected)) this.state.emptySince = null;
+    else this.state.emptySince ??= now;
+  }
+
+  private finishIfDone(now: number): void {
+    if (this.state.players.some((p) => p.status === 'active')) return;
+    const anyFinished = this.state.players.some((p) => p.status === 'finished');
+    this.finish(anyFinished ? 'completed' : 'abandoned', now);
+  }
+
+  private finish(reason: FinishReason, at: number): void {
+    const { state } = this;
+    const { game, config } = state;
+    if (!game?.startedAt) return;
+    transition(state, 'FINISHED');
+    const rows = rankPlayers(state.players, config.mode, game.words.length, at - game.startedAt);
+    state.results = { gameId: game.id, mode: config.mode, reason, rows, finishedAt: at };
+    state.closesAt = at + this.settings.finishedTtlMs;
+    this.effects.push({ kind: 'save-results' });
+    this.send('all', serverEvent('game:finish', { reason }));
+    this.send('all', serverEvent('game:results', { results: state.results }));
+    // La clasificación ya está fijada: quien abandonó deja libre su sitio.
+    state.players = state.players.filter((p) => p.status !== 'abandoned');
+    this.broadcastRoom();
+  }
+
+  private destroy(reason: 'expired' | 'empty'): void {
+    transition(this.state, 'CANCELLED');
+    this.send('all', serverEvent('room:closed', { reason }));
+    this.effects.push({ kind: 'destroy', reason });
+  }
+
+  private refreshReadiness(): void {
+    const { state } = this;
+    if (state.status !== 'WAITING' && state.status !== 'READY') return;
+    const ready =
+      state.players.length >= MIN_PLAYERS &&
+      state.players.every((p) => p.connected && (p.ready || p.id === state.hostId));
+    const next = ready ? 'READY' : 'WAITING';
+    if (state.status !== next) transition(state, next);
+  }
+
+  private broadcastRoom(): void {
+    this.send('all', serverEvent('room:update', { room: this.view() }));
+  }
+
+  private broadcastProgress(): void {
+    const players: ProgressRow[] = this.state.players.map((p) => ({
+      id: p.id, found: p.found.length, score: p.score, status: p.status,
+    }));
+    this.send('all', serverEvent('game:progress', { players }));
+  }
+
+  private send(to: string | 'all', event: ServerEvent): void {
+    this.effects.push({ kind: 'send', to, event });
+  }
+
+  private find(id: string | null): PlayerState | undefined {
+    return this.state.players.find((p) => p.id === id);
+  }
+
+  private require(id: string): PlayerState {
+    const player = this.find(id);
+    if (!player) throw new RoomError('INVALID_STATE');
+    return player;
+  }
+
+  private requireHost(id: string): void {
+    if (this.state.hostId !== id) throw new RoomError('NOT_HOST');
+  }
+
+  private requireStatus(...allowed: RoomState['status'][]): void {
+    if (!allowed.includes(this.state.status)) throw new RoomError('INVALID_STATE');
+  }
+}
+
+function playerView(p: PlayerState): PlayerView {
+  return {
+    id: p.id,
+    nickname: p.nickname,
+    avatar: p.avatar,
+    ready: p.ready,
+    connected: p.connected,
+    status: p.status,
+    found: p.found.length,
+    score: p.score,
+    wantsRematch: p.wantsRematch,
+  };
+}
+

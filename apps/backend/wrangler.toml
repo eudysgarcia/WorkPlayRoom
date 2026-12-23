@@ -1,0 +1,47 @@
+#:schema node_modules/wrangler/config-schema.json
+name = "sopa-boba"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[vars]
+# Orígenes que pueden usar la API (separados por comas).
+ALLOWED_ORIGINS = "https://eudysgarcia.github.io,http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173"
+# Tiempos del juego, en milisegundos.
+COUNTDOWN_MS = "4000"
+RECONNECT_GRACE_MS = "60000"
+LOBBY_IDLE_MS = "600000"
+FINISHED_TTL_MS = "900000"
+RACE_LIMIT_MS = "1200000"
+# Los navegadores ralentizan las pestañas ocultas a un temporizador por minuto: debe superar 60 s.
+HEARTBEAT_TIMEOUT_MS = "90000"
+# Diferencia relativa máxima de dificultad entre tableros de una misma partida.
+FAIRNESS_TOLERANCE = "0.06"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "RoomObject"
+
+[exports.RoomObject]
+type = "durable-object"
+storage = "sqlite"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sopa-boba"
+# Marcador: sustituir por el id que devuelve `wrangler d1 create sopa-boba`. No es un secreto.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[ratelimits]]
+name = "CREATE_LIMITER"
+namespace_id = "4101"
+simple = { limit = 20, period = 60 }
+
+[[ratelimits]]
+name = "LOOKUP_LIMITER"
+namespace_id = "4102"
+simple = { limit = 60, period = 60 }
