@@ -1,0 +1,35 @@
+name: Publicar backend
+on:
+  push:
+    branches: [main]
+    paths: [apps/backend/**, packages/**, pnpm-lock.yaml, .github/workflows/deploy-backend.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    # Se activa con la variable DEPLOY_BACKEND=true cuando Cloudflare esté configurado.
+    if: vars.DEPLOY_BACKEND == 'true'
+    uses: ./.github/workflows/checks.yml
+
+  deploy:
+    needs: checks
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      # Primero el esquema: el código nuevo puede necesitarlo. Se usa el wrangler fijado en el lockfile.
+      - run: pnpm --filter @sopa/backend db:remote
+      - run: pnpm --filter @sopa/backend run deploy

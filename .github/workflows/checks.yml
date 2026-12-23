@@ -1,0 +1,30 @@
+name: Comprobaciones
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: calidad, run: pnpm lint && pnpm typecheck && pnpm test:unit && pnpm build }
+          - { name: multijugador, run: pnpm test:multiplayer }
+          - { name: navegador, run: pnpm exec playwright install --with-deps --only-shell chromium && pnpm test:e2e }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: ${{ matrix.run }}
+      - uses: actions/upload-artifact@v7
+        if: failure() && matrix.name == 'navegador'
+        with: { name: trazas, path: test-results, retention-days: 7 }
