@@ -10,7 +10,7 @@
 | 7. Multijugador | Hecha |
 | 8. Persistencia | Hecha |
 | 9. Pruebas | Hecha: Chromium en escritorio, móvil y tableta |
-| 10. Despliegue | Publicado el 2026-12-23 en [eudysgarcia.github.io/SopaBoba](https://eudysgarcia.github.io/SopaBoba/), con las E2E en verde contra producción |
+| 10. Despliegue | Publicado el 2026-12-23 en [eudysgarcia.github.io/WorkPlayRoom](https://eudysgarcia.github.io/WorkPlayRoom/), con las E2E en verde contra producción |
 
 ## Pendiente
 

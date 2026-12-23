@@ -14,7 +14,7 @@ export default defineConfig({
   expect: { timeout: 6_000 },
   reporter: [['line']],
   ...(!liveUrl && { globalSetup: './tests/e2e/global-setup.ts' }),
-  use: { baseURL: liveUrl ?? 'http://localhost:4173/SopaBoba/', locale: 'es-DO', actionTimeout: 6_000, trace: 'retain-on-failure', ...(wsEndpoint && { connectOptions: { wsEndpoint, exposeNetwork: '<loopback>' } }) },
+  use: { baseURL: liveUrl ?? 'http://localhost:4173/WorkPlayRoom/', locale: 'es-DO', actionTimeout: 6_000, trace: 'retain-on-failure', ...(wsEndpoint && { connectOptions: { wsEndpoint, exposeNetwork: '<loopback>' } }) },
   projects: [
     { name: 'escritorio', use: { ...devices['Desktop Chrome'] }, testIgnore: /touch/ },
     { name: 'movil', use: { ...devices['Pixel 7'] }, testMatch: /touch|layout/ },
@@ -23,7 +23,7 @@ export default defineConfig({
   ...(!liveUrl && {
     webServer: {
       command: 'pnpm --filter @sopa/web exec vite build --mode e2e --outDir dist-e2e && pnpm --filter @sopa/web exec vite preview --mode e2e --outDir dist-e2e --port 4173 --strictPort',
-      url: 'http://localhost:4173/SopaBoba/',
+      url: 'http://localhost:4173/WorkPlayRoom/',
       reuseExistingServer: false,
     },
   }),

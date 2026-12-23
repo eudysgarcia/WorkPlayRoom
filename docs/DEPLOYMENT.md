@@ -26,7 +26,7 @@ El `database_id` no es un secreto y se versiona. `ALLOWED_ORIGINS`, en `wrangler
 2. En **Settings → Secrets and variables → Actions → Variables**, crea:
    - `VITE_API_URL` = `https://sopa-boba.sopa-backend.workers.dev`
    - `VITE_WS_URL` = `wss://sopa-boba.sopa-backend.workers.dev`
-3. Haz push a `main`. La web queda en `https://eudysgarcia.github.io/SopaBoba/`.
+3. Haz push a `main`. La web queda en `https://eudysgarcia.github.io/WorkPlayRoom/`.
 
 La ruta sale del nombre del repositorio; si lo renombras, no hay que tocar código.
 
@@ -37,7 +37,7 @@ Añade los secretos `CLOUDFLARE_API_TOKEN` (plantilla «Edit Cloudflare Workers�
 ## Comprobación
 
 - `https://sopa-boba.sopa-backend.workers.dev/api/health` responde `{"ok":true}`.
-- Recorridos automáticos contra producción: `E2E_BASE_URL=https://eudysgarcia.github.io/SopaBoba/ pnpm test:e2e multiplayer`.
+- Recorridos automáticos contra producción: `E2E_BASE_URL=https://eudysgarcia.github.io/WorkPlayRoom/ pnpm test:e2e multiplayer`.
 - Crea una sala, abre el enlace en un teléfono con datos móviles y termina una partida.
 - La partida aparece en **Estadísticas → En salas**.
 

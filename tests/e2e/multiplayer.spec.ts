@@ -85,7 +85,7 @@ test('unirse por código, errores claros y segunda pestaña', async ({ page, con
   await second.getByLabel('Código de la sala').fill('ZZZZZZ');
   await second.getByRole('button', { name: 'Buscar sala' }).click();
   await expect(second.getByRole('alert')).toContainText('No existe ninguna sala');
-  await second.getByLabel('Código de la sala').fill(`https://x.test/SopaBoba/#/room/${code}`);
+  await second.getByLabel('Código de la sala').fill(`https://x.test/WorkPlayRoom/#/room/${code}`);
   await second.getByRole('button', { name: 'Buscar sala' }).click();
   await expect(second.getByTestId('room-code')).toHaveText(code);
   await expect(page.getByRole('heading', { name: 'Seguiste en otra pestaña' })).toBeVisible();
