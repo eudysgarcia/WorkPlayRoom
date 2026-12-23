@@ -431,9 +431,11 @@ export class Room {
     else this.state.emptySince ??= now;
   }
 
+  /** Acaba cuando nadie sigue jugando, o cuando solo falta una persona y alguien ya completó su tablero. */
   private finishIfDone(now: number): void {
-    if (this.state.players.some((p) => p.status === 'active')) return;
+    const active = this.state.players.filter((p) => p.status === 'active').length;
     const anyFinished = this.state.players.some((p) => p.status === 'finished');
+    if (active > (anyFinished ? 1 : 0)) return;
     this.finish(anyFinished ? 'completed' : 'abandoned', now);
   }
 

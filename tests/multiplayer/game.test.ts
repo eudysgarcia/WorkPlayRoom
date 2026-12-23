@@ -123,6 +123,9 @@ describe.concurrent('partida', () => {
     const { results } = await host.next('game:results');
     expect(results.reason).toBe('completed');
     expect(results.rows[0]).toMatchObject({ playerId: second.id, position: 1, completed: true, found: 10, total: 10 });
+    // La última persona no llega a completar: la partida se cierra sin esperarle.
+    expect(results.rows.map((r) => r.completed)).toEqual([...Array<boolean>(7).fill(true), false]);
+    expect(results.rows.at(-1)?.position).toBe(8);
     expect(results.rows.map((r) => r.elapsedMs)).toEqual(results.rows.map((r) => r.elapsedMs).sort((a, b) => a - b));
 
     // Lo único que otro jugador sabe de mí es el progreso.
@@ -225,7 +228,7 @@ describe.concurrent('partida', () => {
     for (const { players } of rooms) {
       const { results } = (await players[0]?.next('game:results')) ?? {};
       expect(new Set(results?.rows.map((r) => r.playerId))).toEqual(new Set(players.map((p) => p.id)));
-      expect(results?.rows.every((r) => r.completed)).toBe(true);
+      expect(results?.rows.map((r) => r.completed)).toEqual([true, false]);
     }
   });
 });

@@ -53,11 +53,13 @@ describe('máquina de estados', () => {
     expect(room.state.status).toBe('PLAYING');
     expect(room.state.game).toMatchObject({ startedAt: 5003, endsAt: 1_205_003 });
     play(room, 'b', 10_003);
-    play(room, 'a', 20_003);
     expect(room.state.status).toBe('PLAYING');
-    play(room, 'c', 20_003);
+    play(room, 'c', 15_003, 2);
+    play(room, 'a', 20_003);
+    // Solo faltaba c: la partida se cierra sin esperarle.
     expect(room.state.status).toBe('FINISHED');
-    expect(room.state.results?.rows.map((r) => [r.playerId, r.position, r.elapsedMs])).toEqual([['b', 1, 5000], ['a', 2, 15_000], ['c', 2, 15_000]]);
+    expect(room.state.results?.reason).toBe('completed');
+    expect(room.state.results?.rows.map((r) => [r.playerId, r.position, r.completed])).toEqual([['b', 1, true], ['a', 2, true], ['c', 3, false]]);
     room.tick(20_003 + 900_000);
     expect(room.state.status).toBe('CANCELLED');
   });
@@ -101,7 +103,7 @@ describe('desconexiones', () => {
     expect(code(() => room.join(profile('b'), 130_001))).toBe('GAME_IN_PROGRESS');
   });
   it('quien completó y se desconecta conserva su resultado', () => {
-    const room = setup(['a', 'b']);
+    const room = setup();
     room.start('a', 0);
     room.tick(4000);
     play(room, 'b', 5000);
@@ -140,6 +142,47 @@ describe('desconexiones', () => {
     room.tick(400_000);
     expect(room.state.results).toMatchObject({ reason: 'time', finishedAt: 184_000 });
     expect(room.state.results?.rows[0]).toMatchObject({ playerId: 'a', abandoned: false });
+  });
+});
+
+describe('cuando solo falta una persona', () => {
+  const started = (ids: string[], mode: 'race' | 'score' = 'race') => {
+    const room = setup(ids, roomConfig({ mode }));
+    room.start('a', 0);
+    room.tick(4000);
+    return room;
+  };
+  const table = (room: Room) => room.state.results?.rows.map((r) => `${r.position}:${r.playerId}`);
+
+  it.each(['race', 'score'] as const)('acaba y queda en último lugar (%s)', (mode) => {
+    const room = started(['a', 'b', 'c', 'd'], mode);
+    play(room, 'd', 5000, 4);
+    play(room, 'c', 6000);
+    play(room, 'a', 7000);
+    expect(room.state.status).toBe('PLAYING');
+    play(room, 'b', 8000);
+    expect(room.state.status).toBe('FINISHED');
+    expect(table(room)).toEqual(['1:c', '2:a', '3:b', '4:d']);
+  });
+  it('entre dos, acaba en cuanto una completa', () => {
+    const room = started(['a', 'b']);
+    play(room, 'b', 5000);
+    expect(table(room)).toEqual(['1:b', '2:a']);
+  });
+  it('también acaba si la penúltima persona se va', () => {
+    const room = started(['a', 'b', 'c']);
+    play(room, 'a', 5000);
+    room.leave('b', 6000);
+    expect(room.state.status).toBe('FINISHED');
+    expect(table(room)).toEqual(['1:a', '2:c', '3:b']);
+  });
+  it('si nadie ha terminado, quien queda sigue jugando', () => {
+    const room = started(['a', 'b', 'c']);
+    room.leave('b', 5000);
+    room.leave('c', 6000);
+    expect(room.state.status).toBe('PLAYING');
+    play(room, 'a', 7000);
+    expect(room.state.status).toBe('FINISHED');
   });
 });
 

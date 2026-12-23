@@ -32,8 +32,10 @@ A tu gusto: de 8×8 a 15×15, al menos dos direcciones y hasta una palabra por c
 
 ## En sala
 
-- **Carrera:** gana quien complete primero. Los demás pueden seguir hasta terminar o hasta los 20 minutos.
+- **Carrera:** gana quien complete primero. Los demás siguen hasta que solo falte una persona o hasta los 20 minutos.
 - **Puntuación:** gana quien sume más al acabar el tiempo. A igualdad, quien los alcanzó antes. Si persiste, comparten posición.
+
+En ambas modalidades, cuando solo falta una persona por completar su tablero y las demás ya terminaron, la partida se acaba y esa persona queda detrás de quienes terminaron. Entre dos, acaba en cuanto una completa. Quienes abandonaron no cuentan para la espera; si nadie ha terminado, quien queda puede seguir jugando.
 
 Quien sale o pasa 60 segundos sin conexión queda como abandonado, detrás de los demás. Quien ya completó su tablero conserva su resultado.
 

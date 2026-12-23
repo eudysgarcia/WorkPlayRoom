@@ -8,6 +8,8 @@ test('de la invitación a la revancha', async ({ page, browser }) => {
   await expect(page.getByText('Luis', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Empezar partida' })).toBeDisabled();
   await guest.getByRole('button', { name: 'Estoy listo' }).click();
+  const third = await openInvite(browser, code, 'Eva');
+  await third.getByRole('button', { name: 'Estoy listo' }).click();
   await page.getByRole('button', { name: 'Empezar partida' }).click();
   await expect(guest.getByRole('timer')).toBeVisible();
 
@@ -16,11 +18,16 @@ test('de la invitación a la revancha', async ({ page, browser }) => {
   expect(mine.rows).not.toEqual(theirs.rows);
 
   await solve(guest, 2);
-  await expect(page.getByTestId('rival')).toContainText('2 de 5');
+  const rival = page.getByTestId('rival').filter({ hasText: 'Luis' });
+  await expect(rival).toContainText('2 de 5');
   await solve(guest);
   await expect(guest.getByText('¡Completaste el tablero')).toBeVisible();
-  await expect(page.getByTestId('rival')).toContainText('¡Terminó!');
+  await expect(rival).toContainText('¡Terminó!');
   await solve(page);
+  // Solo faltaba Eva: la partida acaba para todos y queda en último lugar.
+  await expect(third.getByText('solo faltabas tú')).toBeVisible();
+  await expect(page.getByText('solo faltaba Eva')).toBeVisible();
+  await expect(page.getByTestId('result-row').last()).toContainText('Eva');
   await expect(guest.getByRole('heading', { name: '¡Ganaste!' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Ganó Luis' })).toBeVisible();
   await expect(page.getByTestId('result-row').first()).toContainText('Luis');
@@ -28,6 +35,7 @@ test('de la invitación a la revancha', async ({ page, browser }) => {
   await guest.getByRole('button', { name: 'Revancha' }).click();
   await expect(page.getByText('Luis quiere la revancha.')).toBeVisible();
   await page.getByRole('button', { name: 'Revancha' }).click();
+  await third.getByRole('button', { name: 'Estoy listo' }).click();
   await page.getByRole('button', { name: 'Empezar partida' }).click();
   await expect(page.getByTestId('progress')).toHaveText('0/5');
   expect((await readBoard(page)).rows).not.toEqual(mine.rows);
@@ -37,7 +45,7 @@ test('de la invitación a la revancha', async ({ page, browser }) => {
   await expect(guest.getByRole('link', { name: 'Crear una sala' })).toBeVisible();
   await guest.getByRole('link', { name: 'Estadísticas' }).click();
   await guest.getByText('En salas').click();
-  await expect(guest.getByText('1.º de 2')).toBeVisible();
+  await expect(guest.getByText('1.º de 3')).toBeVisible();
 });
 
 test('puntuación: los puntos vienen del servidor y se recuperan al recargar y al perder la red', async ({ page, browser, context }) => {

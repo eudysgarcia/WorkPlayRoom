@@ -31,6 +31,8 @@ export function RoomResults({ room, results }: { room: RoomView; results: GameRe
   const mine = results.rows.find((r) => r.playerId === you);
   const me = room.players.find((p) => p.id === you);
   const voters = room.players.filter((p) => p.wantsRematch && p.id !== you);
+  // Con `completed`, quien no terminó ni abandonó es la persona que faltaba cuando se cerró la partida.
+  const missing = results.reason === 'completed' ? results.rows.find((r) => !r.completed && !r.abandoned) : undefined;
   const metric = (r: ResultRow): string => (results.mode === 'score' ? `${r.score}` : r.completed ? formatDuration(r.elapsedMs) : '—');
 
   const share = async (): Promise<void> => {
@@ -44,7 +46,7 @@ export function RoomResults({ room, results }: { room: RoomView; results: GameRe
     <div className="mx-auto grid max-w-2xl gap-6 pt-6">
       {mine?.position === 1 && !mine.abandoned && <PearlRain />}
       <div>
-        <p className="mb-2 text-lg text-muted">{room.name}{results.reason === 'time' && ' · se acabó el tiempo'}</p>
+        <p className="mb-2 text-lg text-muted">{room.name}{results.reason === 'time' && ' · se acabó el tiempo'}{missing && ` · solo ${missing.playerId === you ? 'faltabas tú' : `faltaba ${missing.nickname}`}`}</p>
         <h1 className="text-5xl break-words sm:text-6xl">{headline(results, you)}</h1>
       </div>
       <ol className="grid gap-2" aria-label="Clasificación">
