@@ -15,6 +15,11 @@ async function answers(page: Page): Promise<{ button: number; letters: string }[
     return { button, letters: entry.answer };
   });
 }
+/** Playwright no conoce la tecla Ñ: se envía el mismo evento que manda un teclado español. */
+async function press(page: Page, letter: string): Promise<void> {
+  if (letter !== 'Ñ') return page.keyboard.press(letter);
+  await page.evaluate(() => document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ñ', bubbles: true, cancelable: true })));
+}
 async function solveCrossword(page: Page, count = Infinity): Promise<void> {
   const items = page.getByRole('region', { name: /Horizontales|Verticales/ }).getByRole('button');
   for (const { button, letters } of (await answers(page)).slice(0, count)) {
@@ -22,7 +27,7 @@ async function solveCrossword(page: Page, count = Infinity): Promise<void> {
     const word = await page.locator('[data-cell].bg-pea, [data-cell].bg-mango').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset['cell'] ?? ''));
     // Al pulsar la pista, el cursor cae en la primera vacía; los cruces ya puestos no cambian al reescribirlos.
     const from = word.indexOf((await page.locator('[data-cell][aria-selected="true"]').getAttribute('data-cell')) ?? '');
-    for (const letter of letters.slice(from)) await page.keyboard.press(letter);
+    for (const letter of letters.slice(from)) await press(page, letter);
   }
 }
 const start = async (page: Page, game: string, ...options: string[]): Promise<void> => {
@@ -77,6 +82,14 @@ test('Cruzao individual: escribir, deshacer, ayudas, recarga y resultado', async
   await expect(page.getByText('2 ayudas')).toBeVisible();
   await page.goto('./#/estadisticas/cruzao');
   await expect(page.getByText('8 de 8 palabras').first()).toBeVisible();
+});
+
+test('la Ñ se escribe en Cruzao y no se confunde con la N', async ({ page }) => {
+  await start(page, 'cruzao');
+  await page.getByRole('region', { name: 'Horizontales' }).getByRole('button').first().click();
+  await press(page, 'Ñ');
+  await expect(page.getByTestId('progress')).toHaveText(/^1\//);
+  await expect(page.locator('[data-letter="Ñ"]')).toHaveCount(1);
 });
 
 test('Cruzao contrarreloj acaba solo y enseña lo que faltó', async ({ page }) => {
