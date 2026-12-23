@@ -9,8 +9,10 @@ cd apps/backend
 pnpm exec wrangler login
 pnpm exec wrangler d1 create sopa-boba     # copia el database_id en wrangler.toml
 pnpm db:remote                             # crea las tablas
-pnpm run deploy                            # muestra la URL https://sopa-boba.<subdominio>.workers.dev
+pnpm run deploy                            # muestra la URL https://sopa-boba.sopa-backend.workers.dev
 ```
+
+Si tu acceso tiene varias cuentas de Cloudflare, exporta antes `CLOUDFLARE_ACCOUNT_ID`.
 
 El `database_id` no es un secreto y se versiona. `ALLOWED_ORIGINS`, en `wrangler.toml`, debe contener el origen de la web (`https://eudysgarcia.github.io`, sin ruta). Los orígenes `localhost` incluidos permiten probar la web local contra producción; quítalos si no lo necesitas.
 
@@ -18,8 +20,8 @@ El `database_id` no es un secreto y se versiona. `ALLOWED_ORIGINS`, en `wrangler
 
 1. En **Settings → Pages**, elige **GitHub Actions** como origen.
 2. En **Settings → Secrets and variables → Actions → Variables**, crea:
-   - `VITE_API_URL` = `https://sopa-boba.<subdominio>.workers.dev`
-   - `VITE_WS_URL` = `wss://sopa-boba.<subdominio>.workers.dev`
+   - `VITE_API_URL` = `https://sopa-boba.sopa-backend.workers.dev`
+   - `VITE_WS_URL` = `wss://sopa-boba.sopa-backend.workers.dev`
 3. Haz push a `main`. La web queda en `https://eudysgarcia.github.io/SopaBoba/`.
 
 La ruta sale del nombre del repositorio; si lo renombras, no hay que tocar código.
@@ -30,7 +32,8 @@ Añade los secretos `CLOUDFLARE_API_TOKEN` (plantilla «Edit Cloudflare Workers�
 
 ## Comprobación
 
-- `https://sopa-boba.<subdominio>.workers.dev/api/health` responde `{"ok":true}`.
+- `https://sopa-boba.sopa-backend.workers.dev/api/health` responde `{"ok":true}`.
+- Recorridos automáticos contra producción: `E2E_BASE_URL=https://eudysgarcia.github.io/SopaBoba/ pnpm test:e2e multiplayer`.
 - Crea una sala, abre el enlace en un teléfono con datos móviles y termina una partida.
 - La partida aparece en **Estadísticas → En salas**.
 

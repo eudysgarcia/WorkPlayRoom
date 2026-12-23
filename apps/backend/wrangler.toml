@@ -32,8 +32,8 @@ storage = "sqlite"
 [[d1_databases]]
 binding = "DB"
 database_name = "sopa-boba"
-# Marcador: sustituir por el id que devuelve `wrangler d1 create sopa-boba`. No es un secreto.
-database_id = "00000000-0000-0000-0000-000000000000"
+# Identificador de la base de producción. No es un secreto.
+database_id = "0018386f-9038-42bf-9c86-e1adfa6e294a"
 migrations_dir = "migrations"
 
 [[ratelimits]]
