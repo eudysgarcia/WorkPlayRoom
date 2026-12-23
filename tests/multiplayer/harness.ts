@@ -32,6 +32,7 @@ export interface ServerOptions {
   vars?: Record<string, string>;
   /** Conserva los límites de peticiones reales. */
   realLimits?: boolean;
+  port?: number;
 }
 
 /** Backend real (`wrangler dev`) con base de datos y almacenamiento propios y desechables. */
@@ -44,8 +45,8 @@ export class TestServer {
     private readonly configPath: string,
   ) {}
 
-  static async start({ vars = {}, realLimits = false }: ServerOptions = {}): Promise<TestServer> {
-    const port = await freePort();
+  static async start({ vars = {}, realLimits = false, port: fixedPort }: ServerOptions = {}): Promise<TestServer> {
+    const port = fixedPort ?? (await freePort());
     let toml = await readFile(path.join(BACKEND, 'wrangler.toml'), 'utf8');
     if (!realLimits) toml = toml.replaceAll(/limit = \d+/g, 'limit = 100000');
     const all = { COUNTDOWN_MS: '300', ...vars };
