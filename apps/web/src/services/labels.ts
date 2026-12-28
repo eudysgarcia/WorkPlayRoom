@@ -1,4 +1,5 @@
 import type { BingoPattern } from '@sopa/bingo-engine';
+import { SLIDE_SIZES } from '@sopa/fifteen-engine';
 import type { SudokuLevel } from '@sopa/sudoku-engine';
 
 /** Los niveles se llaman igual en todos los juegos que los tienen. */
@@ -12,4 +13,4 @@ export const PACE_LABELS = { 'con-tiempo': 'Con tiempo', 'sin-tiempo': 'Sin tiem
 export const PATTERN_LABELS: Readonly<Record<BingoPattern, string>> = { linea: 'Línea', esquinas: 'Cuatro esquinas', equis: 'Equis', lleno: 'Cartón lleno' };
 
 /** Quince: así se guarda el tamaño en el historial. */
-export const SIZE_LABELS = { '3x3': '3×3', '4x4': '4×4', '5x5': '5×5' } as const;
+export const SIZE_LABELS: Readonly<Record<string, string>> = Object.fromEntries(SLIDE_SIZES.map((n) => [`${n}x${n}`, `${n}×${n}`]));

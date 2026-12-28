@@ -23,7 +23,7 @@ async function tap(page: Page, tiles: Tiles, cells: readonly number[]): Promise<
 test('Quince individual: deslizar, teclado, recargar, continuar y récord', async ({ page }) => {
   await page.goto('./#/quince');
   await page.getByRole('link', { name: 'Jugar solo' }).click();
-  await page.getByText('3×3, fácil').click();
+  await page.getByText('3×3', { exact: true }).click();
   await page.getByRole('button', { name: 'Jugar', exact: true }).click();
   const start = await readTiles(page);
   // Una flecha y su contraria dejan el tablero igual.
@@ -52,7 +52,7 @@ test('Quince individual: deslizar, teclado, recargar, continuar y récord', asyn
 test('Quince en sala: misma mezcla, avance del rival, corte de red y victoria', async ({ page, browser }) => {
   await page.goto('./#/crear/quince');
   await saveProfile(page, 'Ana', 'Continuar');
-  await page.getByText('3×3, fácil').click();
+  await page.getByText('3×3', { exact: true }).click();
   await page.getByRole('button', { name: 'Crear sala' }).click();
   const guest = await openInvite(browser, (await page.getByTestId('room-code').textContent()) ?? '', 'Luis');
   await guest.getByRole('button', { name: 'Estoy listo' }).click();
@@ -73,4 +73,24 @@ test('Quince en sala: misma mezcla, avance del rival, corte de red y victoria', 
   await expect(guest.getByRole('heading', { name: '¡Ganaste!' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Ganó Luis' })).toBeVisible();
   await expect(guest.getByText('Tablero completo')).toBeVisible();
+});
+
+test('Quince 10×10: se desliza la fila entera, se guarda y se puede terminar', async ({ page }) => {
+  await page.goto('./#/quince/solo');
+  await page.getByText('10×10', { exact: true }).click();
+  await page.getByRole('button', { name: 'Jugar', exact: true }).click();
+  const start = await readTiles(page);
+  expect(start).toHaveLength(100);
+  // La otra punta de la fila del hueco: se deslizan todas las que haya en medio.
+  const hole = start.indexOf(0);
+  const row = hole - (hole % 10);
+  const cell = hole % 10 < 5 ? row + 9 : row;
+  await page.locator(`[data-tile="${start[cell]}"]`).click();
+  const moved = slide(start, 10, cell);
+  await expect(page.getByTestId('moves')).toHaveText(String(moved?.moved));
+  await page.reload();
+  expect(await readTiles(page)).toEqual(moved?.tiles);
+  await page.getByRole('button', { name: 'Terminar' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Terminar' }).click();
+  await expect(page.getByText('Quince · Individual · 10×10')).toBeVisible();
 });

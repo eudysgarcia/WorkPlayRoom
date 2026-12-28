@@ -85,9 +85,9 @@ test('la bola, el cartón y el botón de bingo caben en pantalla', async ({ page
 });
 
 test('el tablero de Quince cabe entero en pantalla y es cuadrado', async ({ page }) => {
-  for (const size of ['3×3, fácil', '5×5, difícil']) {
+  for (const [size, minTile] of [['3×3', 44], ['5×5', 44], ['10×10', 32]] as const) {
     await page.goto('./#/quince/solo');
-    await page.getByText(size).click();
+    await page.getByText(size, { exact: true }).click();
     await page.getByRole('button', { name: 'Jugar', exact: true }).click();
     const [box, tile] = [await page.getByTestId('slide-board').boundingBox(), await page.locator('[data-tile="1"]').boundingBox()];
     const view = page.viewportSize();
@@ -95,6 +95,6 @@ test('el tablero de Quince cabe entero en pantalla y es cuadrado', async ({ page
     expect(Math.abs(box.width - box.height)).toBeLessThan(2);
     expect(box.x + box.width).toBeLessThanOrEqual(view.width);
     expect(box.y + box.height).toBeLessThanOrEqual(view.height);
-    expect(tile.width).toBeGreaterThanOrEqual(44);
+    expect(tile.width).toBeGreaterThanOrEqual(minTile);
   }
 });

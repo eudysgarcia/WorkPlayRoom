@@ -1,3 +1,4 @@
+import { SLIDE_SIZES } from '@sopa/fifteen-engine';
 import type { Direction, ThemeId, WordLevel } from '@sopa/engine';
 
 /** Juegos de WorkPlayRoom. El identificador se guarda en la base de datos y aparece en las rutas. */
@@ -66,5 +67,7 @@ export const BINGO_PACES = [4, 6, 9] as const;
 
 /** Quince: casillas tocadas que caben en un mensaje. */
 export const SLIDE_BATCH_MAX = 40;
+/** Quince: última casilla del tablero más grande. */
+export const SLIDE_LAST_CELL = Math.max(...SLIDE_SIZES) ** 2 - 1;
 
 export const DEFAULT_THEME: ThemeId = 'todas';

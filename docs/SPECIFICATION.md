@@ -55,7 +55,7 @@ Qué debe cumplir el producto y dónde se comprueba.
 
 | Criterio | Prueba |
 |---|---|
-| Mezclas con solución en los tres tamaños y deslizamientos | `unit/quince` |
+| Mezclas con solución en los ocho tamaños y deslizamientos | `unit/quince` |
 | Misma mezcla para todos, orden de llegada y tiempo agotado | `unit/quince`, `e2e/quince` |
 | Lotes repetidos o imposibles, cortes de red y registro | `unit/quince`, `web/slides`, `multiplayer/quince` |
 | Teclado, recarga, continuar y récord | `e2e/quince` |

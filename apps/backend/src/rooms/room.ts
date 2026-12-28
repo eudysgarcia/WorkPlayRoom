@@ -6,7 +6,7 @@ import {
 } from '@sopa/shared';
 import type {
   ClientPayload, CreateRoomInput, ErrorCode, FinishReason, GameId, PlayerGameView, PlayerView, Profile, ProgressRow, Reaction,
-  RoomPreview, RoomView, SelectRejection, ServerEvent,
+  RoomConfig, RoomPreview, RoomView, SelectRejection, ServerEvent,
 } from '@sopa/shared';
 import { MAX_MISTAKES, SudokuError } from '@sopa/sudoku-engine';
 import { BingoMatch, newBingoState } from './bingo-match';
@@ -28,6 +28,9 @@ export type Effect =
 
 /** Los sudokus y crucigramas se resuelven más despacio que una sopa de letras. */
 const RACE_FACTOR: Readonly<Record<GameId, number>> = { 'sopa-boba': 1, suquika: 3, cruzao: 2, termine: 1, bingo: 1, quince: 2 };
+/** Los tableros grandes de Quince piden cientos o miles de movimientos. */
+const raceFactor = (config: RoomConfig): number =>
+  config.game !== 'quince' || config.size <= 5 ? RACE_FACTOR[config.game] : config.size <= 7 ? 4 : 6;
 
 export class RoomError extends Error {
   constructor(readonly code: ErrorCode) {
@@ -515,7 +518,7 @@ export class Room {
       config.game === 'termine' ? StopMatch.maxDuration(config)
       : config.game === 'bingo' ? BingoMatch.maxDuration(config)
       : config.mode === 'race'
-        ? this.settings.raceLimitMs * RACE_FACTOR[config.game]
+        ? this.settings.raceLimitMs * raceFactor(config)
         : (this.settings.scoreDurationOverrideMs ?? config.durationSec * 1000);
     // El inicio oficial es el instante real del cambio de estado, idéntico para todos.
     game.startedAt = now;

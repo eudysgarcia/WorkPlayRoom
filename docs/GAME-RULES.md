@@ -161,7 +161,7 @@ El anfitrión elige la figura y el ritmo: una bola cada 4, 6 o 9 segundos.
 
 # Quince
 
-El juego del 15: fichas numeradas y un hueco. Hay que dejarlas en orden, fila a fila, con el hueco al final. Tableros de 3×3, 4×4 y 5×5.
+El juego del 15: fichas numeradas y un hueco. Hay que dejarlas en orden, fila a fila, con el hueco al final. Tableros desde 3×3 hasta 10×10; el clásico es 4×4.
 
 - Se toca una ficha de la fila o la columna del hueco y se desliza junto con las que haya en medio. También valen las flechas del teclado.
 - Cada ficha desplazada cuenta como un movimiento.
@@ -170,4 +170,4 @@ El juego del 15: fichas numeradas y un hueco. Hay que dejarlas en orden, fila a 
 
 **En solitario** se juega contra el mejor tiempo propio en cada tamaño. El reloj se detiene al dejar la partida. No hay puntos.
 
-**En sala** todos parten de la misma mezcla y gana quien la ordena primero. Cuando solo falta una persona, la partida acaba y queda última. Si se agota el tiempo (40 minutos), gana quien tenga más fichas en su sitio.
+**En sala** todos parten de la misma mezcla y gana quien la ordena primero. Cuando solo falta una persona, la partida acaba y queda última. Si se agota el tiempo (40 minutos hasta 5×5, 80 en 6×6 y 7×7, dos horas desde 8×8), gana quien tenga más fichas en su sitio.

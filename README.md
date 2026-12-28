@@ -9,7 +9,7 @@ Juegos rápidos para la pausa, casi todos también en solitario, y en salas priv
 - **Cruzao:** crucigrama con pistas revisadas a mano, tres niveles, seis temas, ayudas, contrarreloj y reto diario con ranking.
 - **Termine:** una letra, varias categorías y poco tiempo. Quien acaba grita «¡Terminé!» y la sala decide entre todos cuánto vale cada respuesta. También con reto diario.
 - **Bingo:** las mismas 75 bolas para todos y un cartón para cada quien. Solo en sala: gana quien canta primero.
-- **Quince:** el juego del 15. Desliza las fichas hasta ordenarlas, en 3×3, 4×4 o 5×5. En sala todos parten de la misma mezcla.
+- **Quince:** el juego del 15. Desliza las fichas hasta ordenarlas, desde 3×3 hasta 10×10. En sala todos parten de la misma mezcla.
 
 ## Empezar
 

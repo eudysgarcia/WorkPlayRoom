@@ -2,7 +2,7 @@ import { createRng } from '@sopa/engine/rng';
 
 /** Se guarda con cada resultado: al cambiar la mezcla, aumenta. */
 export const FIFTEEN_VERSION = 1;
-export const SLIDE_SIZES = [3, 4, 5] as const;
+export const SLIDE_SIZES = [3, 4, 5, 6, 7, 8, 9, 10] as const;
 export type SlideSize = (typeof SLIDE_SIZES)[number];
 
 /** Fichas fila a fila; `0` es el hueco. Resuelto: 1, 2, 3… y el hueco al final. */
@@ -31,7 +31,7 @@ export function isSolvable(tiles: Tiles, size: SlideSize): boolean {
 }
 
 /** Por debajo de esto, la mezcla casi viene hecha y se descarta. */
-const MIN_DISTANCE: Readonly<Record<SlideSize, number>> = { 3: 10, 4: 26, 5: 56 };
+const MIN_DISTANCE: Readonly<Record<SlideSize, number>> = { 3: 10, 4: 26, 5: 56, 6: 97, 7: 154, 8: 230, 9: 328, 10: 450 };
 
 export function createSlide(size: SlideSize, seed: string): number[] {
   const rng = createRng(`quince|${size}|${seed}`);

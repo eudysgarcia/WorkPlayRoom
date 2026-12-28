@@ -63,9 +63,9 @@ describe('Quince en sala', () => {
   const settings = {
     countdownMs: 4000, reconnectGraceMs: 60_000, lobbyIdleMs: 600_000, finishedTtlMs: 900_000, raceLimitMs: 1_200_000, fairnessTolerance: 0.06, scoreDurationOverrideMs: null,
   };
-  const playing = (ids = ['a', 'b', 'c']): Room => {
+  const playing = (ids = ['a', 'b', 'c'], size: QuinceRoomConfig['size'] = 3): Room => {
     let n = 0;
-    const room = new Room(createRoomState('ABCDEF', { name: 'Sala', config }, profile(ids[0] ?? 'a'), 0), {}, settings, () => `id${n++}`);
+    const room = new Room(createRoomState('ABCDEF', { name: 'Sala', config: { ...config, size } }, profile(ids[0] ?? 'a'), 0), {}, settings, () => `id${n++}`);
     ids.forEach((id) => room.join(profile(id), 0));
     ids.slice(1).forEach((id) => room.setReady(id, true));
     room.start('a', 0);
@@ -138,8 +138,25 @@ describe('Quince en sala', () => {
 
   it('solo se admiten los tamaños de la pantalla y lotes cortos', () => {
     const ok = (change: object): boolean => roomConfigSchema.safeParse({ ...config, ...change }).success;
-    expect([ok({}), ok({ size: 6 }), ok({ mode: 'score' })]).toEqual([true, false, false]);
+    expect([ok({}), ok({ size: 10 }), ok({ size: 11 }), ok({ size: 2 }), ok({ mode: 'score' })]).toEqual([true, true, false, false, false]);
     const move = (cells: number[]): boolean => clientEventSchema.safeParse({ v: 1, type: 'quince:move', payload: { from: 0, cells } }).success;
-    expect([move([1]), move([]), move([25]), move(Array<number>(41).fill(1))]).toEqual([true, false, false, false]);
+    expect([move([1]), move([99]), move([]), move([100]), move(Array<number>(41).fill(1))]).toEqual([true, true, false, false, false]);
+  });
+
+  it('en 10×10 se juega y se termina, y hay más tiempo cuanto más grande es el tablero', () => {
+    const minutes = (size: QuinceRoomConfig['size']): number => {
+      const { game } = playing(['a', 'b'], size).state;
+      return ((game?.endsAt ?? 0) - (game?.startedAt ?? 0)) / 60_000;
+    };
+    expect(([3, 5, 6, 7, 8, 10] as const).map(minutes)).toEqual([40, 40, 80, 80, 120, 120]);
+
+    const room = playing(['a', 'b'], 10);
+    expect(view(room, 'a')).toMatchObject({ size: 10, taps: 0 });
+    // Se deja el tablero a falta de una fila para no depender de un programa que resuelva 99 fichas.
+    const almost = slide([...Array.from({ length: 99 }, (_, i) => i + 1), 0], 10, 90)?.tiles ?? [];
+    if (!room.state.game?.slides) throw new Error();
+    room.state.game.slides['a'] = newRun(almost);
+    room.moveTiles('a', { from: 0, cells: [99] }, 9000);
+    expect(room.state).toMatchObject({ status: 'FINISHED', results: { rows: [{ playerId: 'a', position: 1, completed: true, found: 99, total: 99 }, { playerId: 'b', position: 2 }] } });
   });
 });
