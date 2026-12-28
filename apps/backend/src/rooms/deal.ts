@@ -2,6 +2,7 @@ import { createCard, patternSize } from '@sopa/bingo-engine';
 import { generateCrossword } from '@sopa/crossword-engine';
 import { generateFairBoards, pickWords } from '@sopa/engine';
 import type { Word } from '@sopa/engine';
+import { tileCount } from '@sopa/fifteen-engine';
 import { levelsFor } from '@sopa/shared';
 import type { RoomConfig } from '@sopa/shared';
 import { generateSudoku } from '@sopa/sudoku-engine';
@@ -33,6 +34,8 @@ export function dealBoards(
   if (config.game === 'bingo') {
     return { boards: Array.from({ length: count }, (_, i) => createCard(`${seed}|${i}`)), words: [], total: patternSize(config.pattern), spread: 0, usedFallback: false };
   }
+  // En Quince el tablero cambia con cada jugada: va en el estado de la partida.
+  if (config.game === 'quince') return { boards: [], words: [], total: tileCount(config.size), spread: 0, usedFallback: false };
   // Termine no tiene tablero: las letras se sortean aparte.
   if (config.game === 'termine') return { boards: [], words: [], total: config.rounds * config.categories.length, spread: 0, usedFallback: false };
   const levels = levelsFor(config.difficulty);

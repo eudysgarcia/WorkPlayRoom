@@ -5,12 +5,13 @@ import { PuzzleFields } from '../../components/PuzzleFields';
 import { Segmented, Stepper } from '../../components/ui';
 import { PatternFields } from '../bingo/PatternFields';
 import { CruzaoFields } from '../cruzao/CruzaoSoloPages';
+import { SizeField } from '../quince/SizeField';
 import { SUQUIKA_LEVEL_OPTIONS } from '../suquika/SuquikaSoloPages';
 import { CategoryPicker, durationLabel, LetterPicker } from '../termine/CategoryFields';
 
 const toMinutes = <T extends number>(seconds: readonly T[]) => seconds.map((s) => ({ value: s, label: `${s / 60} min` }));
 
-const HINTS: Readonly<Record<Exclude<RoomConfig['game'], 'termine' | 'bingo'>, Readonly<Record<GameMode, string>>>> = {
+const HINTS: Readonly<Record<Exclude<RoomConfig['game'], 'termine' | 'bingo' | 'quince'>, Readonly<Record<GameMode, string>>>> = {
   'sopa-boba': {
     race: 'Gana quien encuentre todas las palabras primero.',
     score: 'Gana quien sume más puntos antes de que se acabe el tiempo. Las palabras largas valen más.',
@@ -51,6 +52,14 @@ function GameFields({ value, onChange }: { value: RoomConfig; onChange: (value: 
       <>
         <PatternFields pattern={value.pattern} paceSec={value.paceSec} onPattern={(pattern) => onChange({ ...value, pattern })} onPace={(paceSec) => onChange({ ...value, paceSec })} />
         <p className="text-muted">Gana quien cante primero. Quien cante sin tener bingo espera dos bolas para volver a cantar.</p>
+      </>
+    );
+  }
+  if (value.game === 'quince') {
+    return (
+      <>
+        <SizeField value={value.size} onChange={(size) => onChange({ ...value, size })} />
+        <p className="text-muted">Gana quien ordene las fichas primero. Todos parten de la misma mezcla.</p>
       </>
     );
   }

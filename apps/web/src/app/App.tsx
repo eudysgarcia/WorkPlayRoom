@@ -16,6 +16,8 @@ import { SoloGamePage } from '../features/single-player/SoloGamePage';
 import { SoloResultPage } from '../features/single-player/SoloResultPage';
 import { SoloSetupPage } from '../features/single-player/SoloSetupPage';
 import { PanelPage } from '../features/panel/PanelPage';
+import { QuinceHome } from '../features/quince/QuinceHome';
+import { QuinceGamePage, QuinceResultPage, QuinceSetupPage } from '../features/quince/QuinceSoloPages';
 import { StatsPage } from '../features/statistics/StatsPage';
 import { SuquikaHome } from '../features/suquika/SuquikaHome';
 import { SuquikaGamePage, SuquikaResultPage, SuquikaSetupPage } from '../features/suquika/SuquikaSoloPages';
@@ -50,6 +52,10 @@ export function App() {
               <Route path="termine/solo/resultado" element={<TermineResultPage />} />
               <Route path="termine/diario" element={<TermineDailyPage />} />
               <Route path="bingo" element={<BingoHome />} />
+              <Route path="quince" element={<QuinceHome />} />
+              <Route path="quince/solo" element={<QuinceSetupPage />} />
+              <Route path="quince/solo/jugar" element={<QuinceGamePage />} />
+              <Route path="quince/solo/resultado" element={<QuinceResultPage />} />
               <Route path="perfil" element={<ProfilePage />} />
               <Route path="ajustes" element={<SettingsPage />} />
               <Route path="sopa-boba/solo" element={<SoloSetupPage />} />

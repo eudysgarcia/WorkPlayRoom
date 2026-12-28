@@ -1,5 +1,6 @@
 import { CrosswordError, publicView, wordScore } from '@sopa/crossword-engine';
 import { checkSelection, EngineError, wordPoints } from '@sopa/engine';
+import { inPlace } from '@sopa/fifteen-engine';
 import {
   CLOSE_CODES, ERROR_MESSAGES, MAX_PLAYERS, MIN_PLAYERS, serverEvent, SUQUIKA_POINTS,
 } from '@sopa/shared';
@@ -12,6 +13,7 @@ import { BingoMatch, newBingoState } from './bingo-match';
 import { dealBoards } from './deal';
 import { rankPlayers } from './ranking';
 import type { RoomSettings } from './settings';
+import { moveTiles, newSlides } from './slide-match';
 import { isBingo, isCrossword, isSudoku, progressOf, transition } from './state';
 import type { BoardMap, GameState, PlayerState, RoomState } from './state';
 import { newStopState, StopMatch } from './stop-match';
@@ -25,7 +27,7 @@ export type Effect =
   | { kind: 'destroy'; reason: 'expired' | 'empty' };
 
 /** Los sudokus y crucigramas se resuelven más despacio que una sopa de letras. */
-const RACE_FACTOR: Readonly<Record<GameId, number>> = { 'sopa-boba': 1, suquika: 3, cruzao: 2, termine: 1, bingo: 1 };
+const RACE_FACTOR: Readonly<Record<GameId, number>> = { 'sopa-boba': 1, suquika: 3, cruzao: 2, termine: 1, bingo: 1, quince: 2 };
 
 export class RoomError extends Error {
   constructor(readonly code: ErrorCode) {
@@ -224,6 +226,7 @@ export class Room {
         startsAt: now + this.settings.countdownMs,
         stop: config.game === 'termine' ? newStopState(config, seed) : null,
         bingo: config.game === 'bingo' ? newBingoState(this.randomId()) : null,
+        slides: config.game === 'quince' ? newSlides(config, seed, players) : null,
         startedAt: null,
         endsAt: null,
         fairnessSpread: deal.spread,
@@ -314,6 +317,20 @@ export class Room {
     player.score += wordScore(target.length);
     player.lastFoundMs = elapsed;
     reply('correct');
+    this.afterHit(player, game, elapsed, now);
+  }
+
+  /** Quince: varios toques por mensaje. Si no cuadran con el tablero del servidor, esa persona recibe el bueno. */
+  moveTiles(playerId: string, input: ClientPayload<'quince:move'>, now: number): void {
+    const player = this.require(playerId);
+    const { game, status, config } = this.state;
+    if (status !== 'PLAYING' || config.game !== 'quince' || !game?.startedAt || !game.slides || player.status !== 'active') return;
+    if (!moveTiles(game.slides, config, playerId, input)) return this.sendGame(player, now);
+    const placed = inPlace(game.slides[playerId]?.tiles ?? []);
+    if (placed === player.valid) return;
+    const elapsed = now - game.startedAt;
+    if (placed > player.valid) player.lastFoundMs = elapsed;
+    player.valid = placed;
     this.afterHit(player, game, elapsed, now);
   }
 
@@ -527,6 +544,10 @@ export class Room {
       finishedElapsedMs: player.finishedMs,
     };
     if (config.game === 'termine') return game.stop && { ...common, ...new StopMatch(config, game.stop, this.state.players).view(player.id) };
+    if (config.game === 'quince') {
+      const run = game.slides?.[player.id];
+      return run ? { ...common, game: 'quince', size: config.size, tiles: run.tiles, taps: run.taps, moves: run.moves } : null;
+    }
     if (!board) return null;
     if (isBingo(board)) return config.game === 'bingo' && game.bingo ? { ...common, ...new BingoMatch(config, game.bingo).view(player.id, board) } : null;
     if (isCrossword(board)) {

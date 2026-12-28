@@ -10,3 +10,6 @@ export const LEVEL_LABELS: Readonly<Record<SudokuLevel, string>> = {
 export const PACE_LABELS = { 'con-tiempo': 'Con tiempo', 'sin-tiempo': 'Sin tiempo' } as const;
 
 export const PATTERN_LABELS: Readonly<Record<BingoPattern, string>> = { linea: 'Línea', esquinas: 'Cuatro esquinas', equis: 'Equis', lleno: 'Cartón lleno' };
+
+/** Quince: así se guarda el tamaño en el historial. */
+export const SIZE_LABELS = { '3x3': '3×3', '4x4': '4×4', '5x5': '5×5' } as const;

@@ -8,7 +8,8 @@ interface SoloSummaryProps {
   celebrate: boolean;
   figures: readonly (readonly [label: string, value: ReactNode])[];
   lines?: readonly { label: string; points: number }[];
-  score: number;
+  /** Sin ella, el juego no da puntos. */
+  score?: number;
   record: string;
   children?: ReactNode;
   actions: ReactNode;
@@ -29,10 +30,10 @@ export function SoloSummary({ label, title, celebrate, figures, lines = [], scor
             <div key={name}><dt className="text-muted">{name}</dt><dd className="font-display text-2xl font-extrabold tabular-nums sm:text-3xl">{value}</dd></div>
           ))}
         </dl>
-        <dl className="mt-5 grid gap-1 border-t-2 border-line pt-4">
+        {score !== undefined && <dl className="mt-5 grid gap-1 border-t-2 border-line pt-4">
           {lines.map((l) => <div key={l.label} className="flex justify-between gap-4"><dt className="text-muted">{l.label}</dt><dd className="font-medium tabular-nums">{l.points > 0 && '+'}{l.points}</dd></div>)}
           <div className="mt-2 flex items-baseline justify-between gap-4"><dt className="font-medium">Puntuación</dt><dd data-testid="score" className="font-display text-4xl font-extrabold tabular-nums">{score}</dd></div>
-        </dl>
+        </dl>}
         <p className="mt-4 border-t-2 border-line pt-4 font-medium" data-testid="record">{record}</p>
       </Card>
       {children}

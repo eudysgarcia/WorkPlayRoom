@@ -53,3 +53,7 @@ También falta: puntuar por velocidad de respuesta en Termine, moderar los apodo
 ## Bingo
 
 Hecho para salas de 2 a 8 personas. Posibles ampliaciones: varios cartones por persona y premios encadenados (línea y después cartón lleno).
+
+## Quince
+
+Hecho en solitario y en salas. Sin reto diario por decisión del proyecto; si se añade, el servidor debe validar las jugadas del intento.

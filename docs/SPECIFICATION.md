@@ -51,4 +51,14 @@ Qué debe cumplir el producto y dónde se comprueba.
 | Reconexión y registro | `unit/bingo`, `multiplayer/bingo` |
 | Cabe en móvil, tableta y escritorio | `e2e/layout` |
 
+## Quince
+
+| Criterio | Prueba |
+|---|---|
+| Mezclas con solución en los tres tamaños y deslizamientos | `unit/quince` |
+| Misma mezcla para todos, orden de llegada y tiempo agotado | `unit/quince`, `e2e/quince` |
+| Lotes repetidos o imposibles, cortes de red y registro | `unit/quince`, `web/slides`, `multiplayer/quince` |
+| Teclado, recarga, continuar y récord | `e2e/quince` |
+| Cabe en móvil, tableta y escritorio | `e2e/layout` |
+
 Fuera del alcance actual: cuentas, chat libre, otros idiomas y clasificación diaria en línea de Sopa Boba y Suquika.

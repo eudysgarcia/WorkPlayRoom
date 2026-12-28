@@ -38,7 +38,7 @@ function Rows({ title, rows }: { title: string; rows: readonly { id: string; mai
   );
 }
 
-const UNIT_TITLES: Readonly<Record<SoloGameId, string>> = { 'sopa-boba': 'Palabras', suquika: 'Casillas', cruzao: 'Palabras', termine: 'Respuestas' };
+const UNIT_TITLES: Readonly<Record<SoloGameId, string>> = { 'sopa-boba': 'Palabras', suquika: 'Casillas', cruzao: 'Palabras', termine: 'Respuestas', quince: 'Fichas en su sitio' };
 
 function SoloStats({ game }: { game: SoloGameId }) {
   const { games, completed, words, records, history } = STATS[game]();
@@ -71,16 +71,17 @@ function RoomStats({ token, game }: { token: string; game: GameId }) {
     return <Card className="grid justify-items-start gap-4"><p role="alert">{state.error}</p><Button onClick={() => { setState(null); setAttempt((n) => n + 1); }}>Reintentar</Button></Card>;
   }
   const { stats } = state;
+  const isRaceOnly = game === 'bingo' || game === 'quince';
   if (stats.games === 0) return <Empty text="Todavía no has terminado ninguna partida en sala." to={`/crear/${game}`} action="Crear una sala" />;
   return (
     <>
       <Figures items={[
         ['Partidas', stats.games], ['Victorias', stats.wins], ['Derrotas', stats.losses],
-        ...(game === 'termine' ? [] : [[game === 'bingo' ? 'Bingo más rápido' : 'Mejor carrera', stats.bestRaceMs === null ? '—' : formatDuration(stats.bestRaceMs)] as const]), ...(game === 'bingo' ? [] : [['Mejor puntuación', stats.bestScore ?? '—'] as const]),
+        ...(game === 'termine' ? [] : [[game === 'bingo' ? 'Bingo más rápido' : 'Mejor carrera', stats.bestRaceMs === null ? '—' : formatDuration(stats.bestRaceMs)] as const]), ...(isRaceOnly ? [] : [['Mejor puntuación', stats.bestScore ?? '—'] as const]),
       ]} />
       <Rows title="Últimas partidas" rows={stats.history.map((h) => ({
         id: h.gameId,
-        main: game === 'bingo' ? difficultyLabel(h.difficulty) : `${h.mode === 'race' ? 'Carrera' : 'Puntuación'} · ${difficultyLabel(h.difficulty)}`,
+        main: isRaceOnly ? difficultyLabel(h.difficulty) : `${h.mode === 'race' ? 'Carrera' : 'Puntuación'} · ${difficultyLabel(h.difficulty)}`,
         sub: `${formatDate(h.finishedAt)} · ${h.wordsFound} de ${countUnits(game, h.wordsTotal)}${h.mode === 'score' ? ` · ${h.score} puntos` : ''}`,
         value: h.abandoned ? 'Abandono' : `${h.position}.º de ${h.players}`,
       }))} />

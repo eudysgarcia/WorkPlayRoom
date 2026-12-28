@@ -15,6 +15,7 @@ import { RoomGame } from '../gameplay/RoomGame';
 import { configLine } from '../games';
 import { ProfileForm } from '../guest/ProfileForm';
 import { Lobby } from '../lobby/Lobby';
+import { QuinceRoomGame } from '../quince/QuinceRoomGame';
 import { RoomResults } from '../results/RoomResults';
 import { SuquikaRoomGame } from '../suquika/SuquikaRoomGame';
 import { TermineRoomGame } from '../termine/TermineRoomGame';
@@ -93,6 +94,7 @@ function LiveRoom({ code }: { code: string }) {
         : game?.game === 'cruzao' ? <CruzaoRoomGame key={game.gameId} room={room} game={game} />
         : game?.game === 'termine' ? <TermineRoomGame key={game.gameId} room={room} game={game} />
         : game?.game === 'bingo' ? <BingoRoomGame key={game.gameId} room={room} game={game} />
+        : game?.game === 'quince' ? <QuinceRoomGame key={game.gameId} room={room} game={game} />
         : game ? <RoomGame room={room} game={game} />
         : <Loading label="Repartiendo tableros…" />
       )}

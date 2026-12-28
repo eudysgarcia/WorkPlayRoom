@@ -1,3 +1,4 @@
+import type { SlideSize, Tiles } from '@sopa/fifteen-engine';
 import type { BingoPattern } from '@sopa/bingo-engine';
 import type { CrosswordView } from '@sopa/crossword-engine';
 import type { Cell, Word } from '@sopa/engine';
@@ -167,7 +168,18 @@ export interface BingoGameView extends GameViewBase {
   blockedFor: number;
 }
 
-export type PlayerGameView = SopaGameView | SuquikaGameView | CruzaoGameView | TermineGameView | BingoGameView;
+export interface QuinceGameView extends GameViewBase {
+  game: 'quince';
+  size: SlideSize;
+  /** Fila a fila; `0` es el hueco. */
+  tiles: Tiles;
+  /** Casillas tocadas hasta ahora. */
+  taps: number;
+  /** Fichas desplazadas. */
+  moves: number;
+}
+
+export type PlayerGameView = SopaGameView | SuquikaGameView | CruzaoGameView | TermineGameView | BingoGameView | QuinceGameView;
 
 export interface RoomPreview {
   code: string;

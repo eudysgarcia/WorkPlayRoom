@@ -1,3 +1,4 @@
+import { tileCount } from '@sopa/fifteen-engine';
 import { GAME_IDS, MAX_PLAYERS } from '@sopa/shared';
 import type { GameId, RoomConfig } from '@sopa/shared';
 import { categoryLabel, DEFAULT_CATEGORIES, DEFAULT_EXCLUDED, playableLetters } from '@sopa/stop-game-engine';
@@ -54,6 +55,13 @@ export const GAMES: Readonly<Record<GameId, GameInfo>> = {
     unit: ['casilla', 'casillas'],
     status: 'available',
   },
+  quince: {
+    id: 'quince',
+    name: 'Quince',
+    tagline: 'Desliza las fichas y ponlas en orden. La misma mezcla para todos: gana quien acabe primero.',
+    unit: ['ficha en su sitio', 'fichas en su sitio'],
+    status: 'available',
+  },
 };
 
 export const GAME_LIST: readonly GameInfo[] = GAME_IDS.map((id) => GAMES[id]);
@@ -71,6 +79,7 @@ export function defaultRoomConfig(game: GameId, maxPlayers = MAX_PLAYERS): RoomC
     case 'cruzao': return { game, difficulty: 'facil', theme: 'todos', mode: 'race', durationSec: 300, maxPlayers };
     case 'termine': return { game, mode: 'score', categories: [...DEFAULT_CATEGORIES], rounds: 5, durationSec: 90, graceSec: 10, excluded: DEFAULT_EXCLUDED, maxPlayers };
     case 'bingo': return { game, mode: 'race', pattern: 'linea', paceSec: 6, maxPlayers };
+    case 'quince': return { game, mode: 'race', size: 4, maxPlayers };
   }
 }
 
@@ -88,6 +97,7 @@ export function configRows(config: RoomConfig): [label: string, value: string][]
     ];
   }
   if (config.game === 'bingo') return [['Juego', GAMES.bingo.name], ['Para ganar', PATTERN_LABELS[config.pattern]], ['Ritmo', `Una bola cada ${config.paceSec} s`]];
+  if (config.game === 'quince') return [['Juego', GAMES.quince.name], ['Modalidad', 'Carrera'], ['Tablero', `${config.size}×${config.size}, ${tileCount(config.size)} fichas`]];
   return [
     ['Juego', GAMES[config.game].name],
     ['Modalidad', config.mode === 'race' ? 'Carrera' : `Puntuación, ${config.durationSec / 60} min`],
@@ -101,6 +111,7 @@ export function configRows(config: RoomConfig): [label: string, value: string][]
 export function configLine(config: RoomConfig): string {
   if (config.game === 'termine') return [GAMES.termine.name, config.durationSec === 0 ? `${config.rounds} rondas sin tiempo` : `${config.rounds} rondas de ${config.durationSec} s`].join(' · ');
   if (config.game === 'bingo') return [GAMES.bingo.name, PATTERN_LABELS[config.pattern], `una bola cada ${config.paceSec} s`].join(' · ');
+  if (config.game === 'quince') return [GAMES.quince.name, 'Carrera', `${config.size}×${config.size}`].join(' · ');
   const parts = [GAMES[config.game].name, modeLabel(config), difficultyLabel(config.difficulty)];
   if (config.game === 'sopa-boba') parts.push(themeLabel(config.theme));
   if (config.game === 'cruzao') parts.push(themeName(config.theme));

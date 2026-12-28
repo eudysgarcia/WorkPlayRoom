@@ -184,6 +184,9 @@ importers:
       '@sopa/engine':
         specifier: workspace:*
         version: link:packages/engine
+      '@sopa/fifteen-engine':
+        specifier: workspace:*
+        version: link:packages/fifteen-engine
       '@sopa/shared':
         specifier: workspace:*
         version: link:packages/shared
@@ -259,6 +262,9 @@ importers:
       '@sopa/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@sopa/fifteen-engine':
+        specifier: workspace:*
+        version: link:../../packages/fifteen-engine
       '@sopa/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -299,6 +305,9 @@ importers:
       '@sopa/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@sopa/fifteen-engine':
+        specifier: workspace:*
+        version: link:../../packages/fifteen-engine
       '@sopa/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -378,6 +387,16 @@ importers:
         specifier: 6.0.3
         version: 6.0.3
 
+  packages/fifteen-engine:
+    dependencies:
+      '@sopa/engine':
+        specifier: workspace:*
+        version: link:../engine
+    devDependencies:
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+
   packages/shared:
     dependencies:
       '@sopa/bingo-engine':
@@ -389,6 +408,9 @@ importers:
       '@sopa/engine':
         specifier: workspace:*
         version: link:../engine
+      '@sopa/fifteen-engine':
+        specifier: workspace:*
+        version: link:../fifteen-engine
       '@sopa/stop-game-engine':
         specifier: workspace:*
         version: link:../stop-game-engine

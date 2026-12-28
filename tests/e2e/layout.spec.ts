@@ -3,7 +3,7 @@ import { openInvite, saveProfile } from './helpers';
 
 const ROUTES = [
   '', 'perfil', 'ajustes', 'sopa-boba', 'sopa-boba/solo', 'sopa-boba/diario', 'suquika', 'suquika/solo', 'suquika/solo/jugar', 'crear',
-  'crear/suquika', 'cruzao', 'cruzao/solo', 'cruzao/solo/jugar', 'cruzao/diario', 'crear/cruzao', 'termine', 'termine/solo', 'termine/solo/jugar', 'termine/diario', 'crear/termine', 'bingo', 'crear/bingo', 'estadisticas/bingo', 'unirse', 'estadisticas', 'estadisticas/suquika', 'no-existe',
+  'crear/suquika', 'cruzao', 'cruzao/solo', 'cruzao/solo/jugar', 'cruzao/diario', 'crear/cruzao', 'termine', 'termine/solo', 'termine/solo/jugar', 'termine/diario', 'crear/termine', 'bingo', 'crear/bingo', 'estadisticas/bingo', 'quince', 'quince/solo', 'quince/solo/jugar', 'crear/quince', 'estadisticas/quince', 'unirse', 'estadisticas', 'estadisticas/suquika', 'no-existe',
 ];
 
 test('ninguna pantalla se desborda a lo ancho', async ({ page }) => {
@@ -82,4 +82,19 @@ test('la bola, el cartón y el botón de bingo caben en pantalla', async ({ page
   if (!card || !button || !view) throw new Error();
   expect(card.x + card.width).toBeLessThanOrEqual(view.width);
   expect(Math.max(card.y + card.height, button.y + button.height)).toBeLessThanOrEqual(view.height);
+});
+
+test('el tablero de Quince cabe entero en pantalla y es cuadrado', async ({ page }) => {
+  for (const size of ['3×3, fácil', '5×5, difícil']) {
+    await page.goto('./#/quince/solo');
+    await page.getByText(size).click();
+    await page.getByRole('button', { name: 'Jugar', exact: true }).click();
+    const [box, tile] = [await page.getByTestId('slide-board').boundingBox(), await page.locator('[data-tile="1"]').boundingBox()];
+    const view = page.viewportSize();
+    if (!box || !tile || !view) throw new Error();
+    expect(Math.abs(box.width - box.height)).toBeLessThan(2);
+    expect(box.x + box.width).toBeLessThanOrEqual(view.width);
+    expect(box.y + box.height).toBeLessThanOrEqual(view.height);
+    expect(tile.width).toBeGreaterThanOrEqual(44);
+  }
 });

@@ -24,6 +24,8 @@ Navegador (GitHub Pages) ──HTTPS──▶ Worker ──RPC──▶ Durable 
 
 **Sorteo del Bingo.** El orden de las 75 bolas se fija al empezar y se queda en el servidor, que envía cada una al salir (`bingo-match.ts`). Las marcas también se validan allí, así que un «¡Bingo!» solo vale con números que ya salieron. Si dos personas cantan casi a la vez, gana el mensaje que llega primero.
 
+**Jugadas de Quince.** Las fichas se mueven al instante en el navegador y las casillas tocadas viajan en lotes cada 300 ms, para no chocar con el límite de 10 mensajes por segundo. El servidor las repite sobre su tablero (`slide-match.ts`), así que el resultado es suyo. Cada lote dice cuántos toques iban antes: si no cuadra, no se aplica y se devuelve el tablero bueno. Al reconectar, `stores/slides.ts` reenvía solo lo que faltaba. Un número de fichas en su sitio puede bajar: es el único juego en que el avance retrocede.
+
 **Retos diarios con ranking.** El reto sale del día UTC, sin guardarlo. `daily_attempts` admite un intento por invitado, juego y día; la hora de inicio, la corrección y los puntos son del servidor.
 
 **Datos guardados en el navegador.** Cada almacén de `stores` lleva versión. Si cambia su forma, hay que subirla y escribir `migrate`: una partida antigua sin convertir rompe la pantalla en cada recarga.

@@ -75,9 +75,10 @@ export const useStats = createStats('sopa-boba:estadisticas');
 export const useSuquikaStats = createStats('suquika:estadisticas');
 export const useCruzaoStats = createStats('cruzao:estadisticas');
 export const useTermineStats = createStats('termine:estadisticas');
+export const useQuinceStats = createStats('quince:estadisticas');
 /** El Bingo solo se juega en sala: sin rivales no hay a quién ganarle. */
 export type SoloGameId = Exclude<GameId, 'bingo'>;
 export const STATS: Readonly<Record<SoloGameId, typeof useStats>> = {
-  'sopa-boba': useStats, suquika: useSuquikaStats, cruzao: useCruzaoStats, termine: useTermineStats,
+  'sopa-boba': useStats, suquika: useSuquikaStats, cruzao: useCruzaoStats, termine: useTermineStats, quince: useQuinceStats,
 };
 export const hasSolo = (game: GameId): game is SoloGameId => game in STATS;

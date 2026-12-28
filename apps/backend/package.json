@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@sopa/bingo-engine": "workspace:*",
+    "@sopa/fifteen-engine": "workspace:*",
     "@sopa/engine": "workspace:*",
     "@sopa/crossword-engine": "workspace:*",
     "@sopa/shared": "workspace:*",

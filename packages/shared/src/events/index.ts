@@ -1,6 +1,6 @@
 import { STOP_POINTS } from '@sopa/stop-game-engine';
 import { z } from 'zod';
-import { PROTOCOL_VERSION } from '../constants';
+import { PROTOCOL_VERSION, SLIDE_BATCH_MAX } from '../constants';
 import { answersSchema, cellSchema, reactionSchema, roomConfigSchema, roomNameSchema } from '../schemas';
 import type { FinishReason, FoundWord, GameResults, PlayerGameView, PlayerView, RoomView } from '../types';
 
@@ -30,6 +30,8 @@ export const clientEventSchema = z.discriminatedUnion('type', [
   event('stop:next', z.object({ round: z.number().int().min(1).max(20), phase: z.enum(['review', 'scores']) })),
   event('bingo:mark', z.object({ cell: z.number().int().min(0).max(24) })),
   event('bingo:claim', empty),
+  /** Casillas tocadas, en orden. `from`: cuántas había tocado antes. */
+  event('quince:move', z.object({ from: z.number().int().min(0).max(1_000_000), cells: z.array(z.number().int().min(0).max(24)).min(1).max(SLIDE_BATCH_MAX) })),
   event('reaction:send', z.object({ emoji: reactionSchema })),
 ]);
 export type ClientEvent = z.infer<typeof clientEventSchema>;
@@ -81,7 +83,7 @@ export interface ServerEventMap {
   };
   /** Respuesta a `game:word`. `ignored`: ya estaba resuelta, no encaja o la partida acabó. */
   'game:word-checked': { entry: number; letters: string; outcome: 'correct' | 'wrong' | 'ignored'; score: number };
-  /** Termine y Bingo: la partida vista por esta persona, cada vez que cambia algo que debe ver. */
+  /** Termine y Bingo: la partida vista por esta persona, cada vez que cambia algo que debe ver. Quince: solo si sus toques no cuadran con el servidor. */
   'game:view': { game: PlayerGameView; serverNow: number };
   'game:progress': { players: ProgressRow[] };
   'game:player-finished': { playerId: string; elapsedMs: number; position: number };

@@ -1,7 +1,7 @@
 import type { Direction, ThemeId, WordLevel } from '@sopa/engine';
 
 /** Juegos de WorkPlayRoom. El identificador se guarda en la base de datos y aparece en las rutas. */
-export const GAME_IDS = ['sopa-boba', 'suquika', 'cruzao', 'termine', 'bingo'] as const;
+export const GAME_IDS = ['sopa-boba', 'suquika', 'cruzao', 'termine', 'bingo', 'quince'] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
 export const PROTOCOL_VERSION = 1;
@@ -63,5 +63,8 @@ export const TERMINE_UNTIMED_LIMIT_SEC = 600;
 
 /** Segundos entre bola y bola. */
 export const BINGO_PACES = [4, 6, 9] as const;
+
+/** Quince: casillas tocadas que caben en un mensaje. */
+export const SLIDE_BATCH_MAX = 40;
 
 export const DEFAULT_THEME: ThemeId = 'todas';

@@ -3,6 +3,7 @@ import { CATEGORIES, DIRECTIONS, MAX_BOARD_SIZE, MAX_WORDS, maxWordsForSize, MIN
 import type { CategoryId } from '@sopa/engine';
 import { CROSSWORD_LEVELS, CROSSWORD_THEMES } from '@sopa/crossword-engine';
 import type { CrosswordThemeId } from '@sopa/crossword-engine';
+import { SLIDE_SIZES } from '@sopa/fifteen-engine';
 import { ANSWER_MAX, CATEGORY_MAX, LETTERS, MAX_CATEGORIES, MIN_CATEGORIES, normalizeStopAnswer, playableLetters } from '@sopa/stop-game-engine';
 import { SUDOKU_LEVELS } from '@sopa/sudoku-engine';
 import { z } from 'zod';
@@ -118,14 +119,22 @@ export const bingoRoomConfigSchema = z.object({
 });
 export type BingoRoomConfig = z.infer<typeof bingoRoomConfigSchema>;
 
-export type RoomConfig = SopaRoomConfig | SuquikaRoomConfig | CruzaoRoomConfig | TermineRoomConfig | BingoRoomConfig;
+export const quinceRoomConfigSchema = z.object({
+  game: z.literal('quince'),
+  mode: z.literal('race'),
+  size: z.literal(SLIDE_SIZES),
+  maxPlayers: maxPlayersSchema,
+});
+export type QuinceRoomConfig = z.infer<typeof quinceRoomConfigSchema>;
+
+export type RoomConfig = SopaRoomConfig | SuquikaRoomConfig | CruzaoRoomConfig | TermineRoomConfig | BingoRoomConfig | QuinceRoomConfig;
 /** Las pestañas abiertas antes de WorkPlayRoom no envían `game`: solo existía Sopa Boba. */
 export function withGame(config: unknown): unknown {
   return typeof config === 'object' && config !== null && !('game' in config) ? { game: 'sopa-boba', ...config } : config;
 }
 export const roomConfigSchema = z.preprocess(
   withGame,
-  z.discriminatedUnion('game', [sopaRoomConfigSchema, suquikaRoomConfigSchema, cruzaoRoomConfigSchema, termineRoomConfigSchema, bingoRoomConfigSchema]),
+  z.discriminatedUnion('game', [sopaRoomConfigSchema, suquikaRoomConfigSchema, cruzaoRoomConfigSchema, termineRoomConfigSchema, bingoRoomConfigSchema, quinceRoomConfigSchema]),
 );
 
 export const roomCodeSchema = z

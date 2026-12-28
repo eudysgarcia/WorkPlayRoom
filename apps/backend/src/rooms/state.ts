@@ -1,6 +1,7 @@
 import type { BingoCard } from '@sopa/bingo-engine';
 import type { CrosswordPuzzle } from '@sopa/crossword-engine';
 import type { Board, Word } from '@sopa/engine';
+import type { SlideRun } from '@sopa/fifteen-engine';
 import { roomConfigSchema } from '@sopa/shared';
 import type { FoundWord, GameResults, PlacedDigit, PlayerStatus, RoomConfig, RoomStatus, StopPhase } from '@sopa/shared';
 import type { StopPoints } from '@sopa/stop-game-engine';
@@ -22,7 +23,7 @@ export interface PlayerState {
   missed: PlacedDigit[];
   /** Cruzao: entradas resueltas. */
   solved: number[];
-  /** Termine: respuestas con puntos de las rondas cerradas. Bingo: casillas de la figura. */
+  /** Termine: respuestas con puntos de las rondas cerradas. Bingo: casillas de la figura. Quince: fichas en su sitio, que también puede bajar. */
   valid: number;
   score: number;
   /** Milisegundos de partida en los que logró su último acierto. */
@@ -70,6 +71,8 @@ export interface GameState {
   startsAt: number;
   stop: StopState | null;
   bingo: BingoState | null;
+  /** Quince: el tablero de cada jugador. */
+  slides: Record<string, SlideRun> | null;
   startedAt: number | null;
   endsAt: number | null;
   fairnessSpread: number;
@@ -116,6 +119,7 @@ export function upgradeState(state: RoomState): RoomState {
     state.game.total ??= state.game.words.length;
     state.game.stop ??= null;
     state.game.bingo ??= null;
+    state.game.slides ??= null;
   }
   return state;
 }
