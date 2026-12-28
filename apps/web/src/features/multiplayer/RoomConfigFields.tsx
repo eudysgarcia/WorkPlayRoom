@@ -7,6 +7,7 @@ import { PatternFields } from '../bingo/PatternFields';
 import { CruzaoFields } from '../cruzao/CruzaoSoloPages';
 import { SizeField } from '../quince/SizeField';
 import { SUQUIKA_LEVEL_OPTIONS } from '../suquika/SuquikaSoloPages';
+import { LIVES_OPTIONS } from '../suquika/SuquikaTable';
 import { CategoryPicker, durationLabel, LetterPicker } from '../termine/CategoryFields';
 
 const toMinutes = <T extends number>(seconds: readonly T[]) => seconds.map((s) => ({ value: s, label: `${s / 60} min` }));
@@ -17,8 +18,8 @@ const HINTS: Readonly<Record<Exclude<RoomConfig['game'], 'termine' | 'bingo' | '
     score: 'Gana quien sume más puntos antes de que se acabe el tiempo. Las palabras largas valen más.',
   },
   suquika: {
-    race: 'Gana quien complete su sudoku primero. Todos juegan el mismo tablero, con tres vidas cada quien.',
-    score: 'Gana quien resuelva más casillas antes de que se acabe el tiempo. Todos juegan el mismo tablero, con tres vidas cada quien.',
+    race: 'Gana quien complete su sudoku primero. Todos juegan el mismo tablero.',
+    score: 'Gana quien resuelva más casillas antes de que se acabe el tiempo. Todos juegan el mismo tablero.',
   },
   cruzao: {
     race: 'Gana quien complete el crucigrama primero. Todos juegan el mismo, cada quien en su tablero.',
@@ -73,6 +74,12 @@ function GameFields({ value, onChange }: { value: RoomConfig; onChange: (value: 
         ? <Segmented label="Tiempo" value={value.durationSec} onChange={(durationSec) => onChange({ ...value, durationSec })} options={toMinutes(SUQUIKA_DURATIONS)} />
         : <Segmented label="Tiempo" value={value.durationSec} onChange={(durationSec) => onChange({ ...value, durationSec })} options={toMinutes(SCORE_DURATIONS)} />)}
       {value.game === 'suquika' && <Segmented label="Dificultad" value={value.difficulty} onChange={(difficulty) => onChange({ ...value, difficulty })} options={SUQUIKA_LEVEL_OPTIONS} />}
+      {value.game === 'suquika' && (
+        <div>
+          <Segmented label="Vidas" value={value.lives ? 'con' : 'sin'} onChange={(v) => onChange({ ...value, lives: v === 'con' })} options={LIVES_OPTIONS} />
+          <p className="mt-3 text-muted">{value.lives ? 'Al tercer error, esa persona queda fuera.' : 'Nadie queda fuera por equivocarse. Cada quien ve cuántos errores lleva.'}</p>
+        </div>
+      )}
       {value.game === 'cruzao' && <CruzaoFields level={value.difficulty} theme={value.theme} onLevel={(difficulty) => onChange({ ...value, difficulty })} onTheme={(theme) => onChange({ ...value, theme })} />}
       {value.game === 'sopa-boba' && <PuzzleFields value={value} onChange={(puzzle) => onChange({ ...value, ...puzzle })} />}
     </>

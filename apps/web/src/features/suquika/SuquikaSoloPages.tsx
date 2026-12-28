@@ -20,7 +20,7 @@ import { APP_NAME } from '../games';
 import { Countdown } from '../multiplayer/Countdown';
 import { SoloSummary } from '../results/SoloSummary';
 import { describeStep } from './hints';
-import { Lives, mistakeText, SuquikaTable, TOOL } from './SuquikaTable';
+import { LIVES_OPTIONS, LivesStat, mistakeText, SuquikaTable, TOOL } from './SuquikaTable';
 
 const PLAY = '/suquika/solo/jugar';
 export const SUQUIKA_LEVEL_OPTIONS = SUDOKU_LEVELS.map((value) => ({ value, label: LEVEL_LABELS[value] }));
@@ -60,11 +60,15 @@ export function SuquikaSetupPage() {
           <p className="mt-3 text-muted">{LEVEL_HINTS[level]}</p>
         </div>
         <div>
+          <Segmented label="Vidas" value={prefs.lives ? 'con' : 'sin'} onChange={(v) => setPrefs({ lives: v === 'con' })} options={LIVES_OPTIONS} />
+          <p className="mt-3 text-muted">{prefs.lives ? 'Al tercer error se acaba la partida.' : 'Puedes equivocarte las veces que haga falta. Los errores se cuentan y restan puntos. Tiene sus propios récords.'}</p>
+        </div>
+        <div>
           <Segmented label="Mostrar errores" value={prefs.feedback} onChange={(feedback) => setPrefs({ feedback })} options={[{ value: 'instant', label: 'Al momento' }, { value: 'verify', label: 'Al verificar' }]} />
-          <p className="mt-3 text-muted">{prefs.feedback === 'instant' ? 'Sabrás enseguida si un número está mal.' : 'Cada número equivocado gasta una vida cuando verificas o al llenar el tablero.'}</p>
+          <p className="mt-3 text-muted">{prefs.feedback === 'instant' ? 'Sabrás enseguida si un número está mal.' : `Cada número equivocado ${prefs.lives ? 'gasta una vida' : 'cuenta como error'} cuando verificas o al llenar el tablero.`}</p>
         </div>
         <Segmented label="Limpiar notas al poner un número" value={prefs.autoNotes ? 'si' : 'no'} onChange={(v) => setPrefs({ autoNotes: v === 'si' })} options={[{ value: 'si', label: 'Sí' }, { value: 'no', label: 'No, lo hago yo' }]} />
-        <p className="border-t-2 border-line pt-4 text-pretty">Tienes tres vidas: al tercer error se acaba. Todos los tableros se resuelven razonando, sin adivinar.</p>
+        <p className="border-t-2 border-line pt-4 text-pretty">Todos los tableros se resuelven razonando, sin adivinar.</p>
       </Card>
       <Button size="lg" onClick={() => { start(level, kind === 'timed' ? limit * 1000 : null); void navigate(PLAY); }}>Jugar</Button>
     </div>
@@ -120,7 +124,7 @@ export function SuquikaGamePage() {
           if (result === 'ignored') return;
           const after = useSuquika.getState().game;
           playSound(result === 'wrong' ? 'miss' : after ? 'found' : 'win');
-          say(result === 'wrong' && after ? mistakeText(after.missed.length) : null);
+          say(result === 'wrong' && after ? mistakeText(after.missed.length, after.lives) : null);
         }}
         onNote={note} onErase={(cell) => { erase(cell); say(null); }} onUndo={() => { undo(); say(null); }} canUndo={game.past.length > 0}
         tools={(cell) => (
@@ -150,7 +154,7 @@ export function SuquikaGamePage() {
             <div className="flex items-center gap-4 sm:gap-8">
               <Stat label={game.limitMs === null ? 'Tiempo' : 'Quedan'} testId="clock"><span className={game.limitMs !== null && clock < 20_000 ? 'text-coral-text' : ''}>{formatClock(clock)}</span></Stat>
               <Stat label="Casillas" testId="progress">{filled}/{emptyCells(puzzle)}</Stat>
-              <Stat label="Vidas"><Lives mistakes={game.missed.length} /></Stat>
+              <LivesStat mistakes={game.missed.length} lives={game.lives} />
             </div>
           </div>
         }

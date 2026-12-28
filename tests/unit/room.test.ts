@@ -9,8 +9,8 @@ import type { RoomSettings } from '../../apps/backend/src/rooms/settings';
 import { canTransition, isBingo, isCrossword, isSudoku, transition, upgradeState } from '../../apps/backend/src/rooms/state';
 import type { PlayerState, RoomState } from '../../apps/backend/src/rooms/state';
 import { TokenBucket } from '../../apps/backend/src/rooms/token-bucket';
-import { ROOM_STATUSES } from '@sopa/shared';
-import type { RoomConfig } from '@sopa/shared';
+import { ROOM_STATUSES, roomConfigSchema } from '@sopa/shared';
+import type { RoomConfig, SuquikaRoomConfig } from '@sopa/shared';
 import { roomConfig } from '../multiplayer/harness';
 
 const SETTINGS: RoomSettings = {
@@ -200,7 +200,7 @@ describe('cuando solo falta una persona', () => {
 });
 
 describe('Suquika en sala', () => {
-  const config = (mode: 'race' | 'score' = 'race'): RoomConfig => ({ game: 'suquika', difficulty: 'facil', mode, durationSec: 300, maxPlayers: 8 });
+  const config = (mode: 'race' | 'score' = 'race'): RoomConfig => ({ game: 'suquika', difficulty: 'facil', mode, durationSec: 300, lives: true, maxPlayers: 8 });
   const started = (ids: string[], mode?: 'race' | 'score') => {
     const room = setup(ids, config(mode));
     room.start('a', 0);
@@ -243,6 +243,20 @@ describe('Suquika en sala', () => {
     expect(replies(room)).toEqual(['wrong', 'ignored', 'correct', 'ignored', 'ignored', 'wrong', 'wrong', 'ignored']);
     expect(room.state.players[0]).toMatchObject({ score: 10, status: 'out' });
     expect(room.state.status).toBe('PLAYING'); // quedan dos
+  });
+  it('sin vidas, los errores se cuentan pero nadie queda fuera', () => {
+    const room = setup(['a', 'b'], { ...config(), lives: false } as RoomConfig);
+    room.start('a', 0);
+    room.tick(4000);
+    fail(room, 'a', 5000, 6);
+    expect(room.state.players[0]).toMatchObject({ status: 'active', missed: { length: 6 } });
+    solve(room, 'a', 6000);
+    expect(room.state.results?.rows.map((r) => [r.playerId, r.position, r.completed, r.out])).toEqual([['a', 1, true, false], ['b', 2, false, false]]);
+  });
+  it('las salas de antes de poder elegir conservan las tres vidas', () => {
+    const { lives, ...old } = config() as SuquikaRoomConfig;
+    expect(lives).toBe(true);
+    expect(roomConfigSchema.parse(old)).toMatchObject({ game: 'suquika', lives: true });
   });
   it('duelo: si el rival agota sus errores, gana quien sigue en pie', () => {
     const room = started(['a', 'b']);

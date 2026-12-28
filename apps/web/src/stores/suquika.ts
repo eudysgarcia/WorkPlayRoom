@@ -21,12 +21,15 @@ export interface SuquikaPrefs {
   feedback: 'instant' | 'verify';
   /** Quita de las notas las cifras que ya no caben al colocar un número. */
   autoNotes: boolean;
+  /** Con vidas, el tercer error acaba la partida. */
+  lives: boolean;
 }
 
 interface SuquikaGame extends PlayClock {
   id: string;
   level: SudokuLevel;
   feedback: SuquikaPrefs['feedback'];
+  lives: boolean;
   entries: Entries;
   notes: Notes;
   /** Errores ya cobrados, como `casilla:cifra`. Borrar o deshacer no los devuelve. */
@@ -95,11 +98,11 @@ export const useSuquika = create<SuquikaState>()(
       const settle = (game: SuquikaGame): void => {
         set({ game });
         const { puzzle } = sudokuOf(game);
-        if (game.missed.length >= MAX_MISTAKES) get().finish('mistakes');
+        if (game.lives && game.missed.length >= MAX_MISTAKES) get().finish('mistakes');
         else if (correctCells(game).length === emptyCells(puzzle)) get().finish('solved');
       };
       return {
-        prefs: { feedback: 'instant', autoNotes: true },
+        prefs: { feedback: 'instant', autoNotes: true, lives: true },
         game: null,
         outcome: null,
         setPrefs: (prefs) => set((s) => ({ prefs: { ...s.prefs, ...prefs } })),
@@ -109,7 +112,7 @@ export const useSuquika = create<SuquikaState>()(
           set({
             outcome: null,
             game: {
-              id, level, feedback: get().prefs.feedback, ...newClock(limitMs),
+              id, level, feedback: get().prefs.feedback, lives: get().prefs.lives, ...newClock(limitMs),
               entries: {}, notes: NO_NOTES, missed: [], flagged: [], hints: [], credited: [], streak: 0, bestStreak: 0, past: [],
             },
           });
@@ -169,7 +172,7 @@ export const useSuquika = create<SuquikaState>()(
           if (!game) return 0;
           const flagged = Object.keys(game.entries).map(Number).filter((c) => !isRight(game, c));
           const missed = [...new Set([...game.missed, ...flagged.map((c) => `${c}:${game.entries[c] ?? 0}`)])];
-          settle({ ...game, flagged, missed: missed.slice(0, MAX_MISTAKES) });
+          settle({ ...game, flagged, missed: game.lives ? missed.slice(0, MAX_MISTAKES) : missed });
           return flagged.length;
         },
         hint: (kind, cell) => {
@@ -201,7 +204,8 @@ export const useSuquika = create<SuquikaState>()(
           const now = Date.now();
           const total = emptyCells(sudokuOf(game).puzzle);
           const found = correctCells(game).length;
-          const { level, limitMs } = game;
+          const { level, limitMs, lives } = game;
+          const base = limitMs === null ? level : `timed|${level}|${limitMs}`;
           const elapsedMs = elapsedOf(game, now);
           const score = scoreSudoku({
             level, completed: ending === 'solved', progress: found / total, elapsedMs, mistakes: game.missed.length, hints: game.hints, bestStreak: game.bestStreak,
@@ -210,8 +214,9 @@ export const useSuquika = create<SuquikaState>()(
           const result: SoloResult = {
             id: game.id,
             kind: limitMs === null ? 'classic' : 'timed',
-            recordKey: limitMs === null ? level : `timed|${level}|${limitMs}`,
-            label: limitMs === null ? `Individual · ${name}` : `Contrarreloj ${formatClock(limitMs)} · ${name}`,
+            // Sin vidas se puede probar a ciegas: sus récords van aparte.
+            recordKey: lives ? base : `sin-vidas|${base}`,
+            label: `${limitMs === null ? 'Individual' : `Contrarreloj ${formatClock(limitMs)}`} · ${name}${lives ? '' : ' · sin vidas'}`,
             score: score.total,
             elapsedMs,
             found,
@@ -233,11 +238,15 @@ export const useSuquika = create<SuquikaState>()(
     },
     {
       name: 'suquika:solitario',
-      version: 2,
+      version: 3,
       // La versión 1 guardaba partidas sin vidas ni historial, imposibles de continuar. Se conservan las preferencias.
-      migrate: (saved) => {
-        const { prefs } = (saved ?? {}) as Partial<SuquikaState>;
-        return (prefs ? { prefs } : {}) as SuquikaState;
+      // La 2 no distinguía partidas con y sin vidas: todas las tenían.
+      migrate: (saved, version) => {
+        const { prefs, game, outcome } = (saved ?? {}) as Partial<SuquikaState>;
+        return {
+          ...(prefs && { prefs: { ...prefs, lives: true } }),
+          ...(version === 2 && { game: game ? { ...game, lives: true } : null, outcome: outcome ?? null }),
+        } as SuquikaState;
       },
     },
   ),

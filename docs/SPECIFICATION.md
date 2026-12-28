@@ -24,7 +24,7 @@ Qué debe cumplir el producto y dónde se comprueba.
 | Tableros válidos, con una sola solución, en cinco niveles verificables | `unit/sudoku` |
 | Cada técnica declarada aparece y nunca descarta la respuesta | `unit/sudoku` |
 | Notas, deshacer, borrar, pistas y recuperación | `unit/sudoku`, `e2e/suquika` |
-| Tres vidas, sin cobrar dos veces el mismo error | `unit/room`, `e2e/suquika` |
+| Tres vidas o ninguna, sin cobrar dos veces el mismo error | `unit/room`, `e2e/suquika` |
 | Contrarreloj | `e2e/suquika` |
 | Duelo y sala: mismo tablero, reconexión, resultados en el servidor | `unit/room`, `multiplayer/suquika`, `e2e/suquika` |
 | Cabe en móvil, tableta y escritorio; teclado | `e2e/layout`, `e2e/suquika` |

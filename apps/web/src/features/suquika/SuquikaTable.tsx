@@ -4,7 +4,7 @@ import type { PlacedDigit } from '@sopa/shared';
 import { Eraser, Heart, HeartCrack, PencilLine, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { GameLayout } from '../gameplay/GameLayout';
+import { GameLayout, Stat } from '../gameplay/GameLayout';
 import { SudokuGrid } from './SudokuGrid';
 
 export const TOOL = 'flex min-h-12 flex-col items-center justify-center rounded-xl px-1 text-xs font-medium transition-colors disabled:opacity-40 sm:text-sm lg:min-h-14';
@@ -92,7 +92,7 @@ export function SuquikaTable(props: SuquikaTableProps) {
 }
 
 /** Oportunidades de error que quedan. Corazón entero o roto: no depende solo del color. */
-export function Lives({ mistakes }: { mistakes: number }) {
+function Lives({ mistakes }: { mistakes: number }) {
   const left = MAX_MISTAKES - mistakes;
   return (
     <span role="img" aria-label={`${left} de ${MAX_MISTAKES} vidas`} data-testid="lives" data-left={left} className="flex h-6 items-center gap-0.5 sm:h-7">
@@ -105,7 +105,15 @@ export function Lives({ mistakes }: { mistakes: number }) {
   );
 }
 
-export function mistakeText(mistakes: number): string {
+/** Con vidas, los corazones que quedan; sin ellas, los errores cometidos. */
+export function LivesStat({ mistakes, lives }: { mistakes: number; lives: boolean }) {
+  return lives ? <Stat label="Vidas"><Lives mistakes={mistakes} /></Stat> : <Stat label="Errores" testId="mistakes">{mistakes}</Stat>;
+}
+
+export const LIVES_OPTIONS = [{ value: 'con', label: 'Tres vidas' }, { value: 'sin', label: 'Sin vidas' }] as const;
+
+export function mistakeText(mistakes: number, lives: boolean): string {
+  if (!lives) return 'Ese no era.';
   const left = MAX_MISTAKES - mistakes;
   return left === 1 ? 'Ese no era. Te queda una vida.' : `Ese no era. Te quedan ${left} vidas.`;
 }

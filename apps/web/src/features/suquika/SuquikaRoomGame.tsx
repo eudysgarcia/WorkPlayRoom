@@ -4,11 +4,10 @@ import { PearlRain } from '../../components/PearlRain';
 import { useNow } from '../../hooks/useNow';
 import { useNotes } from '../../stores/notes';
 import { sendDigit, useRoom } from '../../stores/room';
-import { Stat } from '../gameplay/GameLayout';
 import { Reactions } from '../gameplay/Reactions';
 import { Rivals } from '../gameplay/Rivals';
 import { DoneNotice, RoomTop } from '../gameplay/RoomTop';
-import { Lives, mistakeText, SuquikaTable } from './SuquikaTable';
+import { LivesStat, mistakeText, SuquikaTable } from './SuquikaTable';
 
 export function SuquikaRoomGame({ room, game }: { room: RoomView; game: SuquikaGameView }) {
   const { clockOffset, connection, wrong, placing } = useRoom();
@@ -16,7 +15,8 @@ export function SuquikaRoomGame({ room, game }: { room: RoomView; game: SuquikaG
   const { toggle, clear, undo } = useNotes.getState();
   const now = useNow(250) + clockOffset;
   const done = game.finishedElapsedMs !== null;
-  const isOut = game.missed.length >= MAX_MISTAKES;
+  const lives = room.config.game !== 'suquika' || room.config.lives;
+  const isOut = lives && game.missed.length >= MAX_MISTAKES;
   const total = emptyCells(game.puzzle);
   const solved = Object.fromEntries(game.placed.map((p) => [p.cell, p.digit]));
   const isOpen = (cell: number): boolean => game.puzzle[cell] === '0' && !(cell in solved);
@@ -34,10 +34,10 @@ export function SuquikaRoomGame({ room, game }: { room: RoomView; game: SuquikaG
           else if (saved?.notes[cell]?.length) clear(game.gameId, cell);
         }}
         onUndo={() => undo(game.gameId)} canUndo={(saved?.past.length ?? 0) > 0}
-        message={isOut ? null : wrong ? mistakeText(game.missed.length) : null}
+        message={isOut ? null : wrong ? mistakeText(game.missed.length, lives) : null}
         top={
           <RoomTop game={game} now={now} label="Casillas" found={game.placed.length} total={total} isOut={isOut}>
-            <Stat label="Vidas"><Lives mistakes={game.missed.length} /></Stat>
+            <LivesStat mistakes={game.missed.length} lives={lives} />
           </RoomTop>
         }
         notice={isOut

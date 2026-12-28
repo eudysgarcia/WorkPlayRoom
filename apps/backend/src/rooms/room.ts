@@ -270,10 +270,10 @@ export class Room {
     this.afterHit(player, game, elapsed, now);
   }
 
-  /** Suquika: el servidor dice al momento si el número es correcto. Al tercer error, esa persona queda fuera. */
+  /** Suquika: el servidor dice al momento si el número es correcto. Con vidas, al tercer error esa persona queda fuera. */
   place(playerId: string, { cell, digit }: ClientPayload<'game:place'>, now: number): void {
     const player = this.require(playerId);
-    const { game, status } = this.state;
+    const { game, status, config } = this.state;
     const board = this.boards[playerId];
     const reply = (outcome: 'correct' | 'wrong' | 'ignored'): void =>
       this.send(playerId, serverEvent('game:placed', {
@@ -292,7 +292,7 @@ export class Room {
     // Un reintento de red o insistir en lo mismo no gasta otra oportunidad.
     if (player.missed.some((m) => m.cell === cell && m.digit === digit)) return reply('ignored');
     player.missed.push({ cell, digit });
-    if (player.missed.length >= MAX_MISTAKES) player.status = 'out';
+    if (config.game === 'suquika' && config.lives && player.missed.length >= MAX_MISTAKES) player.status = 'out';
     reply('wrong');
     if (player.status === 'out') {
       this.broadcastRoom();

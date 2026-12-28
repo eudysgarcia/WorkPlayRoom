@@ -30,7 +30,7 @@ export const GAMES: Readonly<Record<GameId, GameInfo>> = {
   suquika: {
     id: 'suquika',
     name: 'Suquika',
-    tagline: 'Sudoku con chispa: el mismo tablero para todos y solo tres vidas.',
+    tagline: 'Sudoku con chispa: el mismo tablero para todos, con tres vidas o sin ellas.',
     unit: ['casilla', 'casillas'],
     status: 'available',
   },
@@ -75,7 +75,7 @@ export const countUnits = (game: GameId, n: number): string => plural(n, ...GAME
 export function defaultRoomConfig(game: GameId, maxPlayers = MAX_PLAYERS): RoomConfig {
   switch (game) {
     case 'sopa-boba': return { game, ...presetConfig('media'), mode: 'race', durationSec: 180, maxPlayers };
-    case 'suquika': return { game, difficulty: 'facil', mode: 'race', durationSec: 600, maxPlayers };
+    case 'suquika': return { game, difficulty: 'facil', mode: 'race', durationSec: 600, lives: true, maxPlayers };
     case 'cruzao': return { game, difficulty: 'facil', theme: 'todos', mode: 'race', durationSec: 300, maxPlayers };
     case 'termine': return { game, mode: 'score', categories: [...DEFAULT_CATEGORIES], rounds: 5, durationSec: 90, graceSec: 10, excluded: DEFAULT_EXCLUDED, maxPlayers };
     case 'bingo': return { game, mode: 'race', pattern: 'linea', paceSec: 6, maxPlayers };
@@ -102,6 +102,7 @@ export function configRows(config: RoomConfig): [label: string, value: string][]
     ['Juego', GAMES[config.game].name],
     ['Modalidad', config.mode === 'race' ? 'Carrera' : `Puntuación, ${config.durationSec / 60} min`],
     ['Dificultad', difficultyLabel(config.difficulty)],
+    ...(config.game === 'suquika' ? ([['Vidas', config.lives ? 'Tres por persona' : 'Sin vidas']] as [string, string][]) : []),
     ...(config.game === 'sopa-boba'
       ? ([['Tema', themeLabel(config.theme)], ['Tablero', `${config.size}×${config.size}, ${config.wordCount} palabras`]] as [string, string][])
       : config.game === 'cruzao' ? ([['Tema', themeName(config.theme)]] as [string, string][]) : []),
@@ -114,6 +115,7 @@ export function configLine(config: RoomConfig): string {
   if (config.game === 'quince') return [GAMES.quince.name, 'Carrera', `${config.size}×${config.size}`].join(' · ');
   const parts = [GAMES[config.game].name, modeLabel(config), difficultyLabel(config.difficulty)];
   if (config.game === 'sopa-boba') parts.push(themeLabel(config.theme));
+  if (config.game === 'suquika' && !config.lives) parts.push('sin vidas');
   if (config.game === 'cruzao') parts.push(themeName(config.theme));
   return parts.join(' · ');
 }

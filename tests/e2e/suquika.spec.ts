@@ -106,6 +106,40 @@ test('al tercer error se acaba la partida', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Se acabaron las vidas' })).toBeVisible(); // no se puede retomar
 });
 
+test('sin vidas: los errores se cuentan, la partida sigue y el récord va aparte', async ({ page }) => {
+  await play(page, 'Sin vidas');
+  const { puzzle, open } = await readSudoku(page);
+  const [a] = open;
+  if (!a) throw new Error();
+  await expect(page.getByTestId('lives')).toHaveCount(0);
+  await cellAt(page, a.cell).click();
+  for (let i = 0; i < 5; i++) await page.keyboard.press(String(wrongFor(puzzle, a.digit, i)));
+  await expect(page.getByTestId('mistakes')).toHaveText('5');
+  await page.reload();
+  await expect(page.getByTestId('mistakes')).toHaveText('5');
+  await page.locator(`[data-cell="${a.cell}"]`).click();
+  await page.getByRole('button', { name: 'Borrar' }).click();
+  await fill(page);
+  await expect(page.getByRole('heading', { name: '¡Resuelto!' })).toBeVisible();
+  await expect(page.getByText('Individual · Fácil · sin vidas')).toBeVisible();
+});
+
+test('una partida guardada antes de poder elegir continúa con sus vidas', async ({ page }) => {
+  await play(page);
+  const { puzzle, open } = await readSudoku(page);
+  await put(page, open[0]?.cell ?? 0, wrongFor(puzzle, open[0]?.digit ?? 0));
+  await page.goto('./#/suquika');
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('suquika:solitario') ?? '') as { version: number; state: { prefs: { lives?: boolean }; game: { lives?: boolean } } };
+    delete saved.state.prefs.lives;
+    delete saved.state.game.lives;
+    localStorage.setItem('suquika:solitario', JSON.stringify({ ...saved, version: 2 }));
+  });
+  await page.reload();
+  await page.getByRole('link', { name: 'Continuar' }).click();
+  await expect(page.getByTestId('lives')).toHaveAttribute('data-left', '2');
+});
+
 test('con errores al verificar, nada delata el fallo hasta pedirlo', async ({ page }) => {
   await play(page, 'Al verificar');
   const { puzzle, open } = await readSudoku(page);
@@ -165,4 +199,24 @@ test('Suquika en sala: mismo tablero, avance, ganador y estadísticas', async ({
   await guest.getByRole('link', { name: 'Estadísticas' }).click();
   await guest.getByText('En salas').click();
   await expect(guest.getByText('1.º de 2')).toBeVisible();
+});
+
+test('Suquika en sala sin vidas: equivocarse no deja fuera a nadie', async ({ page, browser }) => {
+  await page.goto('./#/crear/suquika');
+  await saveProfile(page, 'Ana', 'Continuar');
+  await page.getByText('Sin vidas', { exact: true }).click();
+  await page.getByRole('button', { name: 'Crear sala' }).click();
+  const guest = await openInvite(browser, (await page.getByTestId('room-code').textContent()) ?? '', 'Luis');
+  await expect(guest.getByText('Sin vidas', { exact: true })).toBeVisible();
+  await guest.getByRole('button', { name: 'Estoy listo' }).click();
+  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  const { puzzle, open } = await readSudoku(guest);
+  const [a] = open;
+  if (!a) throw new Error();
+  for (let i = 0; i < 4; i++) {
+    await put(guest, a.cell, wrongFor(puzzle, a.digit, i));
+    await expect(guest.getByTestId('mistakes')).toHaveText(String(i + 1));
+  }
+  await put(guest, a.cell, a.digit);
+  await expect(page.getByTestId('rival')).toContainText('1 de 39');
 });

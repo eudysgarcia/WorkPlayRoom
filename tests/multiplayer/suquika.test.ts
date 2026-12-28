@@ -10,7 +10,7 @@ beforeAll(async () => {
 });
 afterAll(() => server.stop());
 
-const config: SuquikaRoomConfig = { game: 'suquika', difficulty: 'facil', mode: 'race', durationSec: 300, maxPlayers: 8 };
+const config: SuquikaRoomConfig = { game: 'suquika', difficulty: 'facil', mode: 'race', durationSec: 300, lives: true, maxPlayers: 8 };
 
 function answers(player: TestPlayer): { cell: number; digit: number }[] {
   const { puzzle } = player.sudoku ?? { puzzle: '' };

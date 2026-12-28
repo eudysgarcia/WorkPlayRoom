@@ -5,7 +5,7 @@
 Juegos rápidos para la pausa, casi todos también en solitario, y en salas privadas de 2 a 8 personas, en tiempo real y sin registro.
 
 - **Sopa Boba:** sopa de letras. Todos buscan las mismas palabras, cada quien en un tablero distinto y de dificultad equivalente.
-- **Suquika:** sudoku con tres vidas, cinco niveles, notas, pistas y contrarreloj. En sala todos juegan el mismo tablero.
+- **Suquika:** sudoku con tres vidas o sin ellas, cinco niveles, notas, pistas y contrarreloj. En sala todos juegan el mismo tablero.
 - **Cruzao:** crucigrama con pistas revisadas a mano, tres niveles, seis temas, ayudas, contrarreloj y reto diario con ranking.
 - **Termine:** una letra, varias categorías y poco tiempo. Quien acaba grita «¡Terminé!» y la sala decide entre todos cuánto vale cada respuesta. También con reto diario.
 - **Bingo:** las mismas 75 bolas para todos y un cartón para cada quien. Solo en sala: gana quien canta primero.

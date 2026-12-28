@@ -55,12 +55,16 @@ Sudoku clásico de 9×9. Todos los tableros tienen una sola solución y se resue
 | Experto | hasta 28 | Tríos, X-Wing |
 | Extremo | hasta 28 | XY-Wing, pez espada |
 
-## Tres vidas
+## Con vidas o sin ellas
+
+Se elige antes de empezar, en solitario y en salas. **Con tres vidas**, que es lo normal:
 
 - Cada número que no coincide con la solución gasta una vida. Al tercer error se acaba.
 - Borrar o deshacer no la devuelve; repetir el mismo número en la misma casilla no gasta otra.
 - Las notas y las pistas no gastan vidas.
 - En solitario se puede elegir ver los errores al verificar: se cobran entonces, o al llenar el tablero.
+
+**Sin vidas** los errores se cuentan, pero nadie queda fuera. En solitario siguen restando puntos y los récords van aparte. En sala solo son informativos.
 
 ## En solitario
 

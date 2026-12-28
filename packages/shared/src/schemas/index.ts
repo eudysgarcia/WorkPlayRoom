@@ -65,6 +65,8 @@ export const suquikaRoomConfigSchema = z.object({
   difficulty: z.enum(SUDOKU_LEVELS),
   mode: modeSchema,
   durationSec: z.literal(SUQUIKA_DURATIONS),
+  /** Con vidas, al tercer error quedas fuera. Las salas de antes siempre las tenían. */
+  lives: z.boolean().default(true),
   maxPlayers: maxPlayersSchema,
 });
 export type SuquikaRoomConfig = z.infer<typeof suquikaRoomConfigSchema>;
