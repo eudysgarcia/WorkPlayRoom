@@ -12,6 +12,8 @@ test('Bingo no ofrece jugar solo', async ({ page }) => {
 
 test('Bingo en sala: mismas bolas, cartón propio y gana quien canta', async ({ page, browser }) => {
   test.skip(Boolean(process.env['E2E_BASE_URL']), 'Al ritmo real dura varios minutos');
+  // Completar una línea puede pedir casi todas las bolas: 75 a 0,7 s.
+  test.setTimeout(100_000);
   await page.goto('./#/crear/bingo');
   await saveProfile(page, 'Ana', 'Continuar');
   await page.getByRole('button', { name: 'Crear sala' }).click();
@@ -29,7 +31,7 @@ test('Bingo en sala: mismas bolas, cartón propio y gana quien canta', async ({ 
   const over = guest.getByRole('heading', { name: '¡Ganaste!' });
   const cells = guest.locator('[data-cell][aria-pressed="false"]');
   // Marca lo que va saliendo hasta completar la línea.
-  for (let i = 0; i < 200 && (await guest.getByTestId('progress').textContent()) !== '5/5'; i++) {
+  while ((await guest.getByTestId('progress').textContent()) !== '5/5') {
     const called = new Set((await guest.locator('details dd').allTextContents()).join(' · ').split(' · '));
     for (const cell of await cells.evaluateAll((els) => els.map((e) => ({ id: (e as HTMLElement).dataset['cell'], n: e.textContent })))) {
       if (called.has(cell.n)) await guest.locator(`[data-cell="${cell.id}"]`).click();
