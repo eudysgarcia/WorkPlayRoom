@@ -1,5 +1,6 @@
 import { autoPlay, createMatch, DOMINO_MODES, isDouble, legalMoves, nextHand, RULES } from '@sopa/domino-engine';
 import { beforeEach, expect, it } from 'vitest';
+import { BACHATAS, positionAt } from '../../apps/web/src/features/domino/bachatas';
 import { layoutChain } from '../../apps/web/src/features/domino/layout';
 import { isWaiting, SOLO_SEAT, useDomino } from '../../apps/web/src/stores/domino';
 import { useDominoStats } from '../../apps/web/src/stores/stats';
@@ -101,6 +102,21 @@ it('en la cruz, cada ficha toca a la anterior con el mismo número', () => {
     }
   }
   expect(crosses).toBeGreaterThan(20);
+});
+
+it('la música de la sala: a la misma hora, la misma canción y el mismo segundo, y al acabar la lista vuelve a empezar', () => {
+  const at = (track: number, seconds: number) => positionAt({ track, startedAt: 1000 }, 1000 + seconds * 1000);
+  const [first, second] = BACHATAS;
+  const total = BACHATAS.reduce((sum, b) => sum + b.seconds, 0);
+  if (!first || !second) throw new Error();
+  expect(at(0, -3)).toEqual({ index: 0, second: 0 });
+  expect(at(0, first.seconds - 1)).toEqual({ index: 0, second: first.seconds - 1 });
+  expect(at(0, first.seconds + 5)).toEqual({ index: 1, second: 5 });
+  expect(at(BACHATAS.length - 1, (BACHATAS.at(-1)?.seconds ?? 0) + 7)).toEqual({ index: 0, second: 7 });
+  expect(at(3, total * 2 + 4)).toEqual({ index: 3, second: 4 });
+  expect(new Set(BACHATAS.map((b) => b.id)).size).toBe(BACHATAS.length);
+  // Un recorte de medio minuto no es una canción.
+  expect(Math.min(...BACHATAS.map((b) => b.seconds))).toBeGreaterThan(150);
 });
 
 it('una partida guardada antes de los modos se puede continuar', async () => {

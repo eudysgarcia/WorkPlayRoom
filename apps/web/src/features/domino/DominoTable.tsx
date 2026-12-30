@@ -14,6 +14,7 @@ import { Backdrop } from './Backdrop';
 import { Board, sideOfTable } from './Board';
 import type { Side } from './Board';
 import { Radio } from './Radio';
+import type { SharedMusic } from './Radio';
 import { HandTile } from './Tile';
 import './table.css';
 
@@ -173,9 +174,11 @@ interface DominoTableProps {
   next: ReactNode;
   reactions?: ReactNode;
   emojiOf?: (player: DominoSeat) => string | undefined;
+  /** En sala, la música que suena para todos. */
+  music?: SharedMusic;
 }
 
-export function DominoTable({ table, seats, clock, secondsLeft = null, disabled = false, onPlay, onLeave, leaveLabel, next, reactions, emojiOf }: DominoTableProps) {
+export function DominoTable({ table, seats, clock, secondsLeft = null, disabled = false, onPlay, onLeave, leaveLabel, next, reactions, emojiOf, music }: DominoTableProps) {
   // Cada mesa que llega es un objeto nuevo: con ella caducan la ficha elegida y la espera de la jugada enviada.
   const [chosen, setChosen] = useState<{ table: TableView; tile: number } | null>(null);
   const [sent, setSent] = useState<TableView | null>(null);
@@ -225,7 +228,7 @@ export function DominoTable({ table, seats, clock, secondsLeft = null, disabled 
         <button type="button" className={HUD} aria-label={leaveLabel} title={leaveLabel} onClick={onLeave}><LogOut className="size-5" /></button>
         <button type="button" className={HUD} aria-label={sound ? 'Quitar el sonido' : 'Poner el sonido'} title={sound ? 'Quitar el sonido' : 'Poner el sonido'} onClick={() => setSound(!sound)}>{sound ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}</button>
         <button type="button" className={HUD} aria-label="Cambiar de mesa" title="Cambiar de mesa" onClick={() => setPrefs({ theme: TABLE_THEMES[(TABLE_THEMES.indexOf(theme) + 1) % TABLE_THEMES.length] ?? 'colmado' })}><Palmtree className="size-5" /></button>
-        <Radio className={HUD} />
+        <Radio className={HUD} shared={music} />
         <Notebook table={table} seats={seats} onOpen={() => setSheetOpen(true)} />
       </header>
       <div className="relative z-[5] grid min-h-0 grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-1">

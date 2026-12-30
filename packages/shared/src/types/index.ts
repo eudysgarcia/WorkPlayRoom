@@ -61,6 +61,14 @@ export interface RoomView {
   results: GameResults | null;
   /** Momento en que se cierra la sala terminada. */
   closesAt: number | null;
+  /** Dominó: la bachata que suena para toda la sala. */
+  music: RoomMusic | null;
+}
+
+/** Qué canción de la lista se puso y a qué hora del servidor empezó. Con eso, cada equipo sabe por dónde va. */
+export interface RoomMusic {
+  track: number;
+  startedAt: number;
 }
 
 export interface FoundWord {

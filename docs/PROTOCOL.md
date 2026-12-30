@@ -23,14 +23,14 @@ Requieren un `Origin` autorizado. La credencial va en `Authorization: Bearer <to
 
 Mensajes `{ "v": 1, "type", "payload" }` de hasta 2 KB. El texto `ping` recibe `pong`.
 
-**Del cliente:** `room:join`, `session:resume` (equivalentes: entran o recuperan el sitio), `room:leave`, `room:update`, `room:kick`, `room:rematch`, `player:ready`, `player:unready`, `game:start`, `game:select` (Sopa Boba), `game:place` (Suquika), `game:word` (Cruzao), `stop:answers`, `stop:done`, `stop:mark` y `stop:next` (Termine), `bingo:mark` y `bingo:claim` (Bingo), `quince:move` (Quince: hasta 40 casillas tocadas), `domino:play` (Dominó: ficha y punta), `reaction:send`.
+**Del cliente:** `room:join`, `session:resume` (equivalentes: entran o recuperan el sitio), `room:leave`, `room:update`, `room:kick`, `room:rematch`, `player:ready`, `player:unready`, `game:start`, `game:select` (Sopa Boba), `game:place` (Suquika), `game:word` (Cruzao), `stop:answers`, `stop:done`, `stop:mark` y `stop:next` (Termine), `bingo:mark` y `bingo:claim` (Bingo), `quince:move` (Quince: hasta 40 casillas tocadas), `domino:play` (Dominó: ficha y punta), `room:music` (Dominó, solo el anfitrión: canción de la lista, o `null` para quitarla), `reaction:send`.
 
 **Del servidor**
 
 | Evento | Destino | Contenido |
 |---|---|---|
 | `session:resume` | Uno | Instantánea completa: sala, tablero propio y hora del servidor |
-| `room:update` | Todos | Estado público de la sala |
+| `room:update` | Todos | Estado público de la sala. En Dominó, `music` lleva la canción y la hora del servidor a la que empezó |
 | `player:connected`, `player:disconnected` | Todos | Conexión de un jugador |
 | `game:countdown` | Todos | Hora oficial de inicio |
 | `game:start` | Uno | Su tablero y la lista de palabras, sin posiciones |

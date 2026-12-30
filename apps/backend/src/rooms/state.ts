@@ -5,7 +5,7 @@ import type { CrosswordPuzzle } from '@sopa/crossword-engine';
 import type { Board, Word } from '@sopa/engine';
 import type { SlideRun } from '@sopa/fifteen-engine';
 import { roomConfigSchema } from '@sopa/shared';
-import type { FoundWord, GameResults, PlacedDigit, PlayerStatus, RoomConfig, RoomStatus, StopPhase } from '@sopa/shared';
+import type { FoundWord, GameResults, PlacedDigit, PlayerStatus, RoomConfig, RoomMusic, RoomStatus, StopPhase } from '@sopa/shared';
 import type { StopPoints } from '@sopa/stop-game-engine';
 import type { SudokuBoard } from '@sopa/sudoku-engine';
 
@@ -105,6 +105,7 @@ export interface RoomState {
   /** Desde cuándo no hay nadie conectado. */
   emptySince: number | null;
   closesAt: number | null;
+  music: RoomMusic | null;
 }
 
 export type GameBoard = Board | SudokuBoard | CrosswordPuzzle | BingoCard;
@@ -122,6 +123,7 @@ export const progressOf = (p: PlayerState): number => p.found.length + p.placed.
 /** Completa las salas guardadas antes de que hubiera varios juegos. */
 export function upgradeState(state: RoomState): RoomState {
   state.config = roomConfigSchema.parse(state.config);
+  state.music ??= null;
   for (const p of state.players) {
     p.placed ??= [];
     p.missed ??= [];

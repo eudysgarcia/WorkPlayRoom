@@ -33,6 +33,8 @@ export const clientEventSchema = z.discriminatedUnion('type', [
   /** Casillas tocadas, en orden. `from`: cuántas había tocado antes. */
   event('quince:move', z.object({ from: z.number().int().min(0).max(1_000_000), cells: z.array(z.number().int().min(0).max(SLIDE_LAST_CELL)).min(1).max(SLIDE_BATCH_MAX) })),
   event('domino:play', z.object({ tile: z.number().int().min(0).max(27), end: z.enum(['left', 'right', 'up', 'down']) })),
+  /** Solo el anfitrión. `null` la quita. */
+  event('room:music', z.object({ track: z.number().int().min(0).max(99).nullable() })),
   event('reaction:send', z.object({ emoji: reactionSchema })),
 ]);
 export type ClientEvent = z.infer<typeof clientEventSchema>;

@@ -211,4 +211,4 @@ Las reglas cambian de una mesa a otra. Se siguieron las guías de RDomino ([regl
 
 La máquina no hace trampa: decide solo con sus fichas, las de la mesa y los números que cada quien demostró no llevar.
 
-**Música.** Cada quien puede poner bachata en su mesa: una lista de clásicos que suena desde el reproductor oficial de YouTube, o canciones de su propio equipo, que no se suben a ningún sitio. En el proyecto no hay archivos de audio.
+**Música.** Hay una lista de clásicos que suena desde el reproductor oficial de YouTube. En solitario la pone cada quien; en sala la elige el anfitrión y suena la misma, por el mismo segundo, para todos. Quien no la quiera la silencia en su equipo, y su navegador lo recuerda. También se pueden poner canciones propias, que suenan solo para esa persona y no se suben a ningún sitio. En el proyecto no hay archivos de audio.

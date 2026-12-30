@@ -1,9 +1,12 @@
-import { FolderOpen, GripHorizontal, ListMusic, Music, Shuffle, X } from 'lucide-react';
+import type { RoomMusic } from '@sopa/shared';
+import { FolderOpen, GripHorizontal, ListMusic, Music, Shuffle, Volume2, VolumeX, X } from 'lucide-react';
 import { motion, useDragControls } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { Button, Modal } from '../../components/ui';
+import { useSettings } from '../../stores/settings';
 import { BACHATAS, playerUrl } from './bachatas';
+import { RoomPlayer } from './RoomPlayer';
 
 type Playing = { kind: 'youtube'; start: number } | { kind: 'files'; files: readonly File[] };
 
@@ -35,59 +38,99 @@ function OwnSongs({ files }: { files: readonly File[] }) {
 
 const BAR = 'grid size-9 place-items-center rounded-full hover:bg-white/15';
 
+/** En sala: la música que pone el anfitrión y suena para todos. */
+export interface SharedMusic {
+  playing: RoomMusic | null;
+  isHost: boolean;
+  host: string;
+  /** Hora del servidor menos hora local. */
+  clockOffset: number;
+  onChange: (track: number | null) => void;
+}
+
 /**
- * La música de la mesa. No se conecta con YouTube hasta que alguien elige una canción, y suena solo en su equipo.
- * El video queda siempre a la vista, como piden las condiciones de YouTube; por eso se puede mover, pero no esconder.
+ * La música de la mesa. En sala la elige el anfitrión y suena igual para todos; quien no la quiera, la silencia en su
+ * equipo y deja de pedirla. Las canciones propias suenan solo aquí, y mientras tanto callan la de la sala.
+ * El video queda siempre a la vista, como piden las condiciones de YouTube: se puede mover, pero no esconder y seguir oyéndolo.
  */
-export function Radio({ className }: { className: string }) {
+export function Radio({ className, shared }: { className: string; shared?: SharedMusic | undefined }) {
   const [open, setOpen] = useState(false);
-  const [playing, setPlaying] = useState<Playing | null>(null);
+  const [own, setOwn] = useState<Playing | null>(null);
+  const { roomMusic, setRoomMusic } = useSettings();
   const drag = useDragControls();
-  const play = (next: Playing): void => {
-    setPlaying(next);
+  const inRoom = shared?.playing ?? null;
+  const following = own === null && inRoom !== null && roomMusic;
+  const isMuted = inRoom !== null && !following;
+  const canChoose = !shared || shared.isHost;
+
+  const start = (track: number): void => {
+    setOpen(false);
+    if (!shared) return setOwn({ kind: 'youtube', start: track });
+    setOwn(null);
+    setRoomMusic(true);
+    shared.onChange(track);
+  };
+  const listenRoom = (): void => {
+    setOwn(null);
+    setRoomMusic(true);
     setOpen(false);
   };
   const pickFiles = (event: ChangeEvent<HTMLInputElement>): void => {
     const files = [...(event.target.files ?? [])];
-    if (files.length > 0) play({ kind: 'files', files });
+    if (files.length === 0) return;
+    setOwn({ kind: 'files', files });
+    setOpen(false);
   };
   return (
     <>
-      <button type="button" className={className} aria-label="Música" title="Música" onClick={() => setOpen(true)}><Music className={`size-5 ${playing ? 'text-mango' : ''}`} /></button>
-      {playing && (
+      <button type="button" className={className} aria-label="Música" title="Música" onClick={() => setOpen(true)}>
+        <span className="relative"><Music className={`size-5 ${own || following ? 'text-mango' : ''}`} />{isMuted && !own && <span aria-hidden className="absolute left-1/2 top-1/2 h-0.5 w-7 -translate-x-1/2 -translate-y-1/2 -rotate-45 rounded bg-white" />}</span>
+      </button>
+      {(own ?? following) && (
         <motion.section
           aria-label="Música de la mesa" drag dragControls={drag} dragListener={false} dragMomentum={false} dragElastic={0}
-          className="fixed left-2 top-32 z-30 w-51 sm:w-64 overflow-hidden rounded-2xl bg-night text-white shadow-2xl ring-2 ring-mango lg:bottom-3 lg:left-3 lg:top-auto"
+          className="fixed left-2 top-32 z-30 w-51 overflow-hidden rounded-2xl bg-night text-white shadow-2xl ring-2 ring-mango sm:w-64 lg:bottom-3 lg:left-3 lg:top-auto"
         >
           <div className="flex cursor-grab touch-none items-center pl-3 active:cursor-grabbing" onPointerDown={(e) => drag.start(e)}>
-            <GripHorizontal aria-hidden className="size-5 opacity-60" />
-            <span className="flex-1 pl-2 text-sm font-medium">{playing.kind === 'youtube' ? 'Bachata' : 'Mis canciones'}</span>
-            <button type="button" className={BAR} aria-label="Elegir canción" onClick={() => setOpen(true)}><ListMusic className="size-5" /></button>
-            <button type="button" className={BAR} aria-label="Quitar la música" onClick={() => setPlaying(null)}><X className="size-5" /></button>
+            <GripHorizontal aria-hidden className="size-5 shrink-0 opacity-60" />
+            <span className="min-w-0 flex-1 truncate pl-2 text-sm font-medium">{own?.kind === 'files' ? 'Mis canciones' : 'Bachata'}</span>
+            {(canChoose || own) && <button type="button" className={BAR} aria-label="Elegir canción" onClick={() => setOpen(true)}><ListMusic className="size-5" /></button>}
+            {following && <button type="button" className={BAR} aria-label="Silenciar para mí" title="Silenciar para mí" onClick={() => setRoomMusic(false)}><VolumeX className="size-5" /></button>}
+            {own && <button type="button" className={BAR} aria-label="Quitar la música" onClick={() => setOwn(null)}><X className="size-5" /></button>}
+            {following && shared?.isHost && <button type="button" className={BAR} aria-label="Quitar la música para todos" title="Quitar la música para todos" onClick={() => shared.onChange(null)}><X className="size-5" /></button>}
           </div>
-          {playing.kind === 'youtube'
-            ? <iframe key={playing.start} title="Bachata en YouTube" src={playerUrl(playing.start)} className="block h-50 w-full" allow="autoplay; encrypted-media" referrerPolicy="strict-origin-when-cross-origin" />
-            : <OwnSongs key={playing.files.map((f) => f.name).join()} files={playing.files} />}
+          {own?.kind === 'youtube' && <iframe key={own.start} title="Bachata en YouTube" src={playerUrl(own.start)} className="block h-50 w-full" allow="autoplay; encrypted-media" referrerPolicy="strict-origin-when-cross-origin" />}
+          {own?.kind === 'files' && <OwnSongs key={own.files.map((f) => f.name).join()} files={own.files} />}
+          {following && <RoomPlayer key={`${inRoom.track}-${inRoom.startedAt}`} music={inRoom} clockOffset={shared?.clockOffset ?? 0} />}
         </motion.section>
       )}
       <Modal open={open} title="Música de la mesa" onClose={() => setOpen(false)}>
+        {shared && (
+          <p className="mb-4">
+            {canChoose ? 'La bachata que pongas suena para toda la sala.' : inRoom ? `${shared.host} puso bachata para toda la sala.` : `Cuando ${shared.host} ponga bachata, sonará aquí también.`}
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-4">
-          <Button onClick={() => play({ kind: 'youtube', start: Math.floor(Math.random() * BACHATAS.length) })}><Shuffle className="size-5" />Poner bachata</Button>
+          {isMuted && <Button onClick={listenRoom}><Volume2 className="size-5" />Oír la de la sala</Button>}
+          {canChoose && <Button onClick={() => start(Math.floor(Math.random() * BACHATAS.length))}><Shuffle className="size-5" />Poner bachata</Button>}
+          {isMuted && shared?.isHost && <Button onClick={() => { shared.onChange(null); setOpen(false); }}><X className="size-5" />Quitarla para todos</Button>}
           <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 font-medium ring-2 ring-line focus-within:ring-grape">
             <FolderOpen className="size-5" />Mis canciones
             <input type="file" accept="audio/*" multiple className="sr-only" onChange={pickFiles} />
           </label>
         </div>
-        <ul aria-label="Bachatas" className="mt-4 max-h-[45dvh] overflow-y-auto">
-          {BACHATAS.map((b, i) => (
-            <li key={b.id} className="border-t border-line">
-              <button type="button" className="flex min-h-11 w-full items-baseline justify-between gap-3 py-2 text-left hover:underline" onClick={() => play({ kind: 'youtube', start: i })}>
-                <span className="font-medium">{b.title}</span><span className="text-right text-sm text-muted">{b.artist}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 text-sm text-muted">Suena solo para ti. La lista viene de YouTube, que puede poner anuncios; tus canciones no salen de este equipo.</p>
+        {canChoose && (
+          <ul aria-label="Bachatas" className="mt-4 max-h-[45dvh] overflow-y-auto">
+            {BACHATAS.map((b, i) => (
+              <li key={b.id} className="border-t border-line">
+                <button type="button" className="flex min-h-11 w-full items-baseline justify-between gap-3 py-2 text-left hover:underline" onClick={() => start(i)}>
+                  <span className="font-medium">{b.title}</span><span className="text-right text-sm text-muted">{b.artist}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-3 text-sm text-muted">La bachata viene de YouTube, que puede poner anuncios. Tus canciones suenan solo para ti y no salen de este equipo.</p>
       </Modal>
     </>
   );

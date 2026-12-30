@@ -6,8 +6,11 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 interface SettingsState {
   theme: ThemePreference;
   sound: boolean;
+  /** Si se oye la música que el anfitrión pone en la sala. */
+  roomMusic: boolean;
   setTheme: (theme: ThemePreference) => void;
   setSound: (sound: boolean) => void;
+  setRoomMusic: (roomMusic: boolean) => void;
 }
 
 export const useSettings = create<SettingsState>()(
@@ -15,8 +18,10 @@ export const useSettings = create<SettingsState>()(
     (set) => ({
       theme: 'system',
       sound: false,
+      roomMusic: true,
       setTheme: (theme) => set({ theme }),
       setSound: (sound) => set({ sound }),
+      setRoomMusic: (roomMusic) => set({ roomMusic }),
     }),
     { name: 'sopa-boba:ajustes', version: 1 },
   ),

@@ -28,6 +28,9 @@ export type Effect =
   | { kind: 'save-results' }
   | { kind: 'destroy'; reason: 'expired' | 'empty' };
 
+/** Margen para que el reproductor cargue en todos los equipos antes de que la canción empiece. */
+export const MUSIC_LEAD_MS = 3000;
+
 /** Los sudokus y crucigramas se resuelven más despacio que una sopa de letras. */
 const RACE_FACTOR: Readonly<Record<GameId, number>> = { 'sopa-boba': 1, suquika: 3, cruzao: 2, termine: 1, bingo: 1, quince: 2, domino: 1 };
 /** Los tableros grandes de Quince piden cientos o miles de movimientos. */
@@ -60,6 +63,7 @@ export function createRoomState(
     kicked: [],
     emptySince: now,
     closesAt: null,
+    music: null,
   };
 }
 
@@ -432,6 +436,14 @@ export class Room {
     this.finishIfDone(now);
   }
 
+  /** Dominó: el anfitrión pone, cambia o quita la música de toda la sala. */
+  playMusic(byId: string, track: number | null, now: number): void {
+    this.requireHost(byId);
+    if (this.state.config.game !== 'domino') throw new RoomError('INVALID_STATE');
+    this.state.music = track === null ? null : { track, startedAt: now + MUSIC_LEAD_MS };
+    this.broadcastRoom();
+  }
+
   react(playerId: string, emoji: Reaction): void {
     this.require(playerId);
     this.send('all', serverEvent('reaction', { playerId, emoji }));
@@ -517,8 +529,8 @@ export class Room {
   // ── Vistas ──────────────────────────────────────────────────────────────────
 
   view(): RoomView {
-    const { code, name, status, hostId, config, results, closesAt } = this.state;
-    return { code, name, status, hostId, config, results, closesAt, players: this.state.players.map(playerView) };
+    const { code, name, status, hostId, config, results, closesAt, music } = this.state;
+    return { code, name, status, hostId, config, results, closesAt, music, players: this.state.players.map(playerView) };
   }
 
   preview(playerId: string | null): RoomPreview {

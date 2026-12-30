@@ -4,7 +4,7 @@ import { clientEventSchema, DOMINO_BOTS, roomConfigSchema } from '@sopa/shared';
 import type { DominoGameView, DominoRoomConfig } from '@sopa/shared';
 import { describe, expect, it } from 'vitest';
 import { BOT_MS, DEAL_MS, DRAW_MS, HAND_END_MS, PASS_MS } from '../../apps/backend/src/rooms/domino-match';
-import { createRoomState, Room } from '../../apps/backend/src/rooms/room';
+import { createRoomState, MUSIC_LEAD_MS, Room } from '../../apps/backend/src/rooms/room';
 import { upgradeState } from '../../apps/backend/src/rooms/state';
 import type { DominoState, RoomState } from '../../apps/backend/src/rooms/state';
 
@@ -218,5 +218,25 @@ describe('Dominó en sala', () => {
     const upgraded = upgradeState(saved);
     expect(upgraded.config).toMatchObject({ style: 'parejas' });
     expect(upgraded.game?.domino?.match).toMatchObject({ mode, pozo, drawn, opener, spinner, up, down });
+  });
+
+  it('música: solo la cambia el anfitrión, llega a toda la sala y a quien se reconecta, y sigue si él se va', () => {
+    const room = playing(['a', 'b', 'c']);
+    room.takeEffects();
+    expect(() => room.playMusic('b', 2, 10_000)).toThrow();
+    room.playMusic('a', 2, 10_000);
+    const music = { track: 2, startedAt: 10_000 + MUSIC_LEAD_MS };
+    expect(room.takeEffects()).toContainEqual(expect.objectContaining({ to: 'all', event: expect.objectContaining({ type: 'room:update', payload: { room: expect.objectContaining({ music }) as unknown } }) as unknown }));
+    room.join(profile('b'), 11_000);
+    expect(room.view().music).toEqual(music);
+    room.leave('a', 12_000);
+    expect(room.view().music).toEqual(music);
+    expect(room.state.hostId).toBe('b');
+    room.playMusic('b', null, 13_000);
+    expect(room.view().music).toBeNull();
+    // Las salas abiertas antes de que hubiera música.
+    const saved: Partial<RoomState> = structuredClone(room.state);
+    delete saved.music;
+    expect(upgradeState(saved as RoomState).music).toBeNull();
   });
 });

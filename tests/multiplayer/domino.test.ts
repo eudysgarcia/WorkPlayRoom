@@ -71,3 +71,20 @@ it('mano a mano en sala: dos sillas, pozo que se roba y una sola persona ganador
   const { results } = await host.next('game:results');
   expect(results.rows.map((r) => [r.position, r.completed])).toEqual([[1, true], [2, false]]);
 }, 120_000);
+
+it('la bachata del anfitrión llega a toda la sala, y nadie más la puede cambiar', async () => {
+  const config: DominoRoomConfig = { game: 'domino', mode: 'race', style: 'mano', goal: 100, bonuses: true, turnSec: 60, partner: 1, maxPlayers: 2 };
+  const { code, players: [host, joined] } = await server.lobby(2, config);
+  if (!host || !joined) throw new Error();
+  const musicOf = (p: TestPlayer) => p.all('room:update').at(-1)?.room.music;
+  host.send('room:music', { track: 4 });
+  await Promise.all([host, joined].map((p) => p.until(() => musicOf(p)?.track === 4)));
+  expect(musicOf(joined)).toEqual(musicOf(host));
+  joined.send('room:music', { track: 7 });
+  expect(await joined.next('error')).toMatchObject({ code: 'NOT_HOST' });
+  joined.close();
+  const back = await TestPlayer.join(server, code, joined.session);
+  expect(back.all('session:resume').at(-1)?.room.music).toEqual(musicOf(host));
+  host.send('room:music', { track: null });
+  await back.until(() => musicOf(back) === null);
+});

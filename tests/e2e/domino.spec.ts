@@ -135,3 +135,58 @@ test('Dominó: la música se pide a YouTube solo al elegirla, y se pueden poner 
   await player.getByRole('button', { name: 'Quitar la música' }).click();
   await expect(player).toHaveCount(0);
 });
+
+test('Dominó en sala: la bachata del anfitrión suena para todos y cada quien la puede silenciar', async ({ page, browser }) => {
+  await page.goto('./#/crear/domino');
+  await saveProfile(page, 'Ana', 'Continuar');
+  await page.getByRole('button', { name: 'Crear sala' }).click();
+  const guest = await openInvite(browser, (await page.getByTestId('room-code').textContent()) ?? '', 'Luis');
+  // Un reproductor de mentira con la misma interfaz: anota qué se pide y avanza con el reloj.
+  const fake = `(() => {
+    window.YT = { Player: class {
+      constructor(el, o) { this.id = o.videoId; this.from = o.playerVars.start; this.at = Date.now(); el.outerHTML = '<iframe title="video" height="200"></iframe>'; window.player = this; setTimeout(o.events.onReady, 50); }
+      loadVideoById(v) { this.id = v.videoId; this.seekTo(v.startSeconds); }
+      seekTo(s) { this.from = s; this.at = Date.now(); }
+      getCurrentTime() { return this.from + (Date.now() - this.at) / 1000; }
+      getPlayerState() { return 1; }
+      playVideo() {} destroy() { window.player = null; }
+    } };
+    window.onYouTubeIframeAPIReady();
+  })()`;
+  for (const p of [page, guest]) await p.route(/youtube/, (route) => route.fulfill({ contentType: 'text/javascript', body: fake }));
+  const heard = (p: Page) => p.evaluate(() => {
+    const { player } = window as unknown as { player: { id: string; getCurrentTime: () => number } | null };
+    return player && { id: player.id, second: player.getCurrentTime(), now: Date.now() };
+  });
+  await guest.getByRole('button', { name: 'Estoy listo' }).click();
+  await page.getByRole('button', { name: 'Empezar partida' }).click();
+
+  // Quien no es anfitrión no elige, y lo sabe.
+  await guest.getByRole('button', { name: 'Música', exact: true }).click();
+  await expect(guest.getByText('Cuando Ana ponga bachata, sonará aquí también.')).toBeVisible();
+  await expect(guest.getByRole('button', { name: 'Poner bachata' })).toHaveCount(0);
+  await guest.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click();
+
+  await page.getByRole('button', { name: 'Música', exact: true }).click();
+  await page.getByRole('button', { name: /^Nereyda/ }).click();
+  await expect(async () => {
+    const [a, b] = [await heard(page), await heard(guest)];
+    expect(a?.id).toBe('1jlGPsNw0fw');
+    expect(b?.id).toBe(a?.id);
+    // La misma parte de la canción, descontando el tiempo entre las dos lecturas.
+    expect(Math.abs((a?.second ?? 0) - (b?.second ?? 99) + ((b?.now ?? 0) - (a?.now ?? 0)) / 1000)).toBeLessThan(1);
+  }).toPass({ timeout: 15_000 });
+
+  const box = guest.getByRole('region', { name: 'Música de la mesa' });
+  await box.getByRole('button', { name: 'Silenciar para mí' }).click();
+  await expect(box).toHaveCount(0);
+  expect(await heard(guest)).toBeNull();
+  await expect(page.getByTestId('room-player')).toBeVisible();
+  await guest.getByRole('button', { name: 'Música', exact: true }).click();
+  await guest.getByRole('button', { name: 'Oír la de la sala' }).click();
+  await expect.poll(async () => (await heard(guest))?.id).toBe('1jlGPsNw0fw');
+
+  await page.getByRole('button', { name: 'Quitar la música para todos' }).click();
+  await expect(box).toHaveCount(0);
+  await expect(page.getByTestId('room-player')).toHaveCount(0);
+});
