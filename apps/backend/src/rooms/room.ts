@@ -11,9 +11,10 @@ import type {
 import { MAX_MISTAKES, SudokuError } from '@sopa/sudoku-engine';
 import { BingoMatch, newBingoState } from './bingo-match';
 import { dealBoards } from './deal';
-import { rankPlayers, rankTeams } from './ranking';
+import { rankPlayers, rankTable } from './ranking';
 import type { RoomSettings } from './settings';
 import { moveTiles, newSlides } from './slide-match';
+import { RULES } from '@sopa/domino-engine';
 import { DominoMatch, newDominoState } from './domino-match';
 import { isBingo, isCrossword, isSudoku, progressOf, transition } from './state';
 import type { BoardMap, GameState, PlayerState, RoomState } from './state';
@@ -185,6 +186,8 @@ export class Room {
     this.requireStatus('WAITING', 'READY');
     // Cada sala es de un juego de principio a fin.
     if (change.config && change.config.game !== this.state.config.game) throw new RoomError('INVALID_STATE');
+    // Dominó: a un modo de menos sillas no se pasa con gente de más.
+    if (change.config?.game === 'domino' && this.state.players.length > RULES[change.config.style].seats) throw new RoomError('INVALID_STATE');
     if (change.name !== undefined) this.state.name = change.name;
     if (change.config !== undefined) {
       const maxPlayers = Math.min(MAX_PLAYERS, Math.max(change.config.maxPlayers, this.state.players.length));
@@ -649,7 +652,7 @@ export class Room {
     if (!game?.startedAt) return;
     transition(state, 'FINISHED');
     const ranked = rankPlayers(state.players, config.mode, game.total, at - game.startedAt);
-    const rows = config.game === 'domino' && game.domino?.match.winner != null ? rankTeams(ranked) : ranked;
+    const rows = game.domino && game.domino.match.winner !== null ? rankTable(ranked, game.domino.match.points) : ranked;
     state.results = { gameId: game.id, mode: config.mode, reason, rows, finishedAt: at };
     state.closesAt = at + this.settings.finishedTtlMs;
     this.effects.push({ kind: 'save-results' });

@@ -19,6 +19,7 @@ test('Dominó individual: una mano completa, recarga, hoja y resultado', async (
   await page.goto('./#/domino');
   await page.getByRole('link', { name: 'Jugar solo' }).click();
   await page.getByText('100 puntos').click();
+  await page.getByText('Rápido').click();
   await page.getByRole('button', { name: 'Jugar', exact: true }).click();
   await expect(page.getByTestId('seat')).toHaveCount(3);
   await expect.poll(async () => { await playOne(page); return (await line(page)).length; }).toBeGreaterThan(1);
@@ -31,13 +32,15 @@ test('Dominó individual: una mano completa, recarga, hoja y resultado', async (
   // Las fichas de la mesa encajan una con otra, y la mano quedó anotada.
   const tiles = await line(page);
   tiles.slice(1).forEach((t, i) => expect(t[0]).toBe(tiles[i]?.at(-1)));
+  await page.getByRole('button', { name: 'Ver la hoja' }).click();
   await expect(page.getByTestId('sheet')).toContainText(/1\. (Dominó|Tranque)/);
+  await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click();
 
   await page.getByRole('button', { name: 'Terminar' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Terminar' }).click();
-  await expect(page.getByText('Dominó · Individual · a 100')).toBeVisible();
+  await expect(page.getByText('Dominó · En parejas · a 100')).toBeVisible();
   await page.goto('./#/estadisticas/domino');
-  await expect(page.getByText('Individual · a 100').first()).toBeVisible();
+  await expect(page.getByText('En parejas · a 100').first()).toBeVisible();
 });
 
 test('Dominó en sala: parejas, misma mesa, manos ocultas y abandono sin cortar la partida', async ({ page, browser }) => {
@@ -71,7 +74,7 @@ test('Dominó: con una ficha que sirve para las dos puntas se elige el lado', as
   // Primera mesa en la que a la persona le toca y tiene una ficha así.
   const find = () => {
     for (let i = 0; ; i++) {
-      let match = createMatch(`e${i}`, { goal: 200, bonuses: true });
+      let match = createMatch(`e${i}`, { mode: 'parejas', goal: 200, bonuses: true });
       while (!match.end) {
         const moves = match.turn === 0 ? legalMoves(match, 0) : [];
         const tile = moves.find((m) => m.end === 'left' && moves.some((o) => o.tile === m.tile && o.end === 'right'))?.tile;
@@ -83,7 +86,7 @@ test('Dominó: con una ficha que sirve para las dos puntas se elige el lado', as
   const { match, tile } = find();
   const game = { id: 'e', match, limitMs: null, startsAt: 0, playedMs: 0, resumedAt: null };
   await page.goto('./#/domino');
-  await page.evaluate((state) => localStorage.setItem('domino:solitario', JSON.stringify({ state, version: 1 })), { prefs: { goal: 200, bonuses: true }, game, outcome: null });
+  await page.evaluate((state) => localStorage.setItem('domino:solitario', JSON.stringify({ state, version: 2 })), { prefs: { mode: 'parejas', goal: 200, bonuses: true, pace: 'rapido', theme: 'playa' }, game, outcome: null });
   await page.reload();
   await page.getByRole('link', { name: 'Continuar' }).click();
   await page.getByRole('button', { name: `Ficha ${TILES[tile]?.join('-')}`, exact: true }).click();
@@ -92,4 +95,43 @@ test('Dominó: con una ficha que sirve para las dos puntas se elige el lado', as
   const before = await line(page);
   await page.getByRole('button', { name: `Por el ${left}`, exact: true }).click();
   await expect.poll(async () => (await line(page)).join(' ')).toContain(` ${before.join(' ')}`);
+});
+
+test('Dominó: los demás modos sientan a quien toca, y el americano y el mano a mano tienen pozo', async ({ page }) => {
+  test.setTimeout(60_000);
+  for (const [name, rivals, pozo] of [['Pintintín', 2, null], ['Todos contra todos', 3, null], ['Mano a mano', 1, 14], ['Americano', 3, 8]] as const) {
+    await page.goto('./#/domino/solo');
+    await page.getByRole('radio', { name }).check({ force: true });
+    await page.getByRole('button', { name: 'Jugar', exact: true }).click();
+    await expect(page.getByTestId('seat')).toHaveCount(rivals);
+    if (pozo === null) await expect(page.getByTestId('pozo')).toHaveCount(0);
+    else await expect(page.getByTestId('pozo')).toHaveText(`Pozo ${pozo}`);
+    await expect(page.getByTestId('score')).toContainText('Tú');
+    await expect.poll(async () => { await playOne(page); return (await line(page)).length; }, { timeout: 15_000 }).toBeGreaterThan(0);
+  }
+});
+
+test('Dominó: la música se pide a YouTube solo al elegirla, y se pueden poner canciones propias', async ({ page }) => {
+  const asked: string[] = [];
+  await page.route(/youtube/, (route) => { asked.push(route.request().url()); return route.fulfill({ contentType: 'text/html', body: 'video' }); });
+  await page.goto('./#/domino/solo');
+  await page.getByRole('button', { name: 'Jugar', exact: true }).click();
+  await page.getByRole('button', { name: 'Música', exact: true }).click();
+  expect(asked).toEqual([]);
+  await page.getByRole('button', { name: /^Nereyda/ }).click();
+  const player = page.getByRole('region', { name: 'Música de la mesa' });
+  await expect(player.locator('iframe')).toHaveAttribute('src', /youtube-nocookie\.com\/embed\/1jlGPsNw0fw\?/);
+  expect((await player.locator('iframe').boundingBox())?.height).toBeGreaterThanOrEqual(200);
+
+  await player.getByRole('button', { name: 'Elegir canción' }).click();
+  // Un WAV mínimo: medio segundo de silencio.
+  const wav = Buffer.alloc(44 + 4000, 128);
+  wav.write('RIFF', 0); wav.writeUInt32LE(36 + 4000, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34); wav.write('data', 36); wav.writeUInt32LE(4000, 40);
+  await page.locator('input[type=file]').setInputFiles([{ name: 'La mia.wav', mimeType: 'audio/wav', buffer: wav }]);
+  await expect(player.getByTestId('song')).toHaveText('La mia');
+  await expect(player.locator('iframe')).toHaveCount(0);
+  await expect.poll(() => player.locator('audio').evaluate((a: HTMLAudioElement) => a.readyState)).toBeGreaterThan(1);
+  await player.getByRole('button', { name: 'Quitar la música' }).click();
+  await expect(player).toHaveCount(0);
 });

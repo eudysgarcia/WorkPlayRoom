@@ -60,4 +60,4 @@ Hecho en solitario y en salas. Sin reto diario por decisión del proyecto; si se
 
 ## Dominó
 
-Hecho contra la máquina y en salas de 2 a 4 personas. Posibles ampliaciones: elegir el valor de cada premio, contar la lisa como partida doble y mano a mano con pozo.
+Hecho contra la máquina y en salas, en cinco modos. Posibles ampliaciones: «el 24», cuando se confirmen sus reglas; americano en parejas o de dos; elegir el valor de cada premio, y contar la lisa como partida doble.

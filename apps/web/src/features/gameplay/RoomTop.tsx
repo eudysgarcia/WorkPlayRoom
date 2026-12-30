@@ -35,14 +35,20 @@ export function RoomTop({ game, now, label, found, total, isOut = false, childre
           {children}
         </div>
       </div>
-      <Modal open={leaving} title="¿Salir de la partida?" onClose={() => setLeaving(false)}>
-        <p className="mb-6 text-muted">{done ? 'Tu resultado ya cuenta, aunque te vayas.' : 'Contará como abandono. Los demás seguirán jugando.'}</p>
-        <div className="flex flex-wrap gap-3">
-          <Button onClick={() => setLeaving(false)}>Quedarme</Button>
-          <Button tone="quiet" onClick={() => sendRoom('room:leave', {})}>Salir</Button>
-        </div>
-      </Modal>
+      <LeaveRoom open={leaving} done={done} onClose={() => setLeaving(false)} />
     </>
+  );
+}
+
+export function LeaveRoom({ open, done, onClose }: { open: boolean; done: boolean; onClose: () => void }) {
+  return (
+    <Modal open={open} title="¿Salir de la partida?" onClose={onClose}>
+      <p className="mb-6 text-muted">{done ? 'Tu resultado ya cuenta, aunque te vayas.' : 'Contará como abandono. Los demás seguirán jugando.'}</p>
+      <div className="flex flex-wrap gap-3">
+        <Button onClick={onClose}>Quedarme</Button>
+        <Button tone="quiet" onClick={() => sendRoom('room:leave', {})}>Salir</Button>
+      </div>
+    </Modal>
   );
 }
 

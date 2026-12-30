@@ -1,11 +1,12 @@
-import { BONUS } from '@sopa/domino-engine';
+import { BONUS, RULES } from '@sopa/domino-engine';
+import type { Bonus, DominoMode } from '@sopa/domino-engine';
 import { tileCount } from '@sopa/fifteen-engine';
 import { DOMINO_SEATS, GAME_IDS, MAX_PLAYERS } from '@sopa/shared';
 import type { GameId, RoomConfig } from '@sopa/shared';
 import { categoryLabel, DEFAULT_CATEGORIES, DEFAULT_EXCLUDED, playableLetters } from '@sopa/stop-game-engine';
 import { difficultyLabel, presetConfig, themeLabel } from '../components/PuzzleFields';
 import { plural } from '../services/format';
-import { PATTERN_LABELS } from '../services/labels';
+import { DOMINO_LABELS, PATTERN_LABELS } from '../services/labels';
 import { themeName } from '../stores/cruzao';
 
 export const APP_NAME = 'WorkPlayRoom';
@@ -66,7 +67,7 @@ export const GAMES: Readonly<Record<GameId, GameInfo>> = {
   domino: {
     id: 'domino',
     name: 'Dominó',
-    tagline: 'El dominicano, en parejas y a 200: capicúa, tranque y paso corrido.',
+    tagline: 'Parejas, Pintintín, mano a mano, todos contra todos o americano. Siéntate, que se reparte.',
     unit: ['punto', 'puntos'],
     status: 'available',
   },
@@ -88,9 +89,13 @@ export function defaultRoomConfig(game: GameId, maxPlayers = MAX_PLAYERS): RoomC
     case 'termine': return { game, mode: 'score', categories: [...DEFAULT_CATEGORIES], rounds: 5, durationSec: 90, graceSec: 10, excluded: DEFAULT_EXCLUDED, maxPlayers };
     case 'bingo': return { game, mode: 'race', pattern: 'linea', paceSec: 6, maxPlayers };
     case 'quince': return { game, mode: 'race', size: 4, maxPlayers };
-    case 'domino': return { game, mode: 'race', goal: 200, bonuses: true, turnSec: 30, partner: 2, maxPlayers: DOMINO_SEATS };
+    case 'domino': return { game, mode: 'race', style: 'parejas', goal: 200, bonuses: true, turnSec: 30, partner: 2, maxPlayers: DOMINO_SEATS };
   }
 }
+
+const BONUS_NAMES: Readonly<Record<Bonus, string>> = { capicua: 'capicúa', 'paso-corrido': 'paso corrido', 'pase-de-salida': 'pase de salida' };
+/** Los premios de un modo de Dominó, en una frase. */
+export const bonusList = (mode: DominoMode): string => RULES[mode].bonuses.map((b) => BONUS_NAMES[b]).join(', ').replace(/, ([^,]*)$/, ' o $1');
 
 const modeLabel = (config: RoomConfig): string => (config.mode === 'race' ? 'Carrera' : 'Puntuación');
 
@@ -109,8 +114,8 @@ export function configRows(config: RoomConfig): [label: string, value: string][]
   if (config.game === 'quince') return [['Juego', GAMES.quince.name], ['Modalidad', 'Carrera'], ['Tablero', `${config.size}×${config.size}, ${tileCount(config.size)} fichas`]];
   if (config.game === 'domino') {
     return [
-      ['Juego', GAMES.domino.name], ['Se juega a', `${config.goal} puntos`],
-      ['Premios', config.bonuses ? `${BONUS} por capicúa, paso corrido o pase de salida` : 'Sin premios'], ['Por turno', `${config.turnSec} s`],
+      ['Juego', GAMES.domino.name], ['Modo', DOMINO_LABELS[config.style]], ['Se juega a', `${config.goal} puntos`],
+      ...(RULES[config.style].bonuses.length > 0 ? ([['Premios', config.bonuses ? `${BONUS} por ${bonusList(config.style)}` : 'Sin premios']] as [string, string][]) : []), ['Por turno', `${config.turnSec} s`],
     ];
   }
   return [
@@ -128,7 +133,7 @@ export function configLine(config: RoomConfig): string {
   if (config.game === 'termine') return [GAMES.termine.name, config.durationSec === 0 ? `${config.rounds} rondas sin tiempo` : `${config.rounds} rondas de ${config.durationSec} s`].join(' · ');
   if (config.game === 'bingo') return [GAMES.bingo.name, PATTERN_LABELS[config.pattern], `una bola cada ${config.paceSec} s`].join(' · ');
   if (config.game === 'quince') return [GAMES.quince.name, 'Carrera', `${config.size}×${config.size}`].join(' · ');
-  if (config.game === 'domino') return [GAMES.domino.name, 'Parejas', `a ${config.goal} puntos`].join(' · ');
+  if (config.game === 'domino') return [GAMES.domino.name, DOMINO_LABELS[config.style], `a ${config.goal} puntos`].join(' · ');
   const parts = [GAMES[config.game].name, modeLabel(config), difficultyLabel(config.difficulty)];
   if (config.game === 'sopa-boba') parts.push(themeLabel(config.theme));
   if (config.game === 'suquika' && !config.lives) parts.push('sin vidas');

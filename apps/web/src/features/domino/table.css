@@ -1,0 +1,197 @@
+/* Mesa de Dominó: escena a pantalla completa con volumen hecho en CSS. */
+.dm {
+  --wood: #8a4a23;
+  --wood-deep: #4b230f;
+  --rail: #a9632f;
+  --felt: #1c6a4a;
+  --felt-deep: #0f4530;
+  --trim: #f0c777;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='350'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .11' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .03 0 0 0 0 .01 0 0 0 1.9 -.72'/%3E%3C/filter%3E%3Crect width='700' height='350' filter='url(%23g)'/%3E%3C/svg%3E");
+  --weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .7 -.2'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23w)'/%3E%3C/svg%3E");
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  overflow: hidden;
+  background: #1b1226;
+  color: #fff8ec;
+  user-select: none;
+}
+.dm[data-table='playa'] { --wood: #2b7f95; --wood-deep: #124257; --rail: #3fa3b5; --felt: #14506f; --felt-deep: #0a2f48; --trim: #f7ead0; }
+.dm[data-table='noche'] { --wood: #46307c; --wood-deep: #1f1244; --rail: #5f45a3; --felt: #2b1c52; --felt-deep: #160d30; --trim: #ffc53d; }
+
+.dm-stage { position: relative; perspective: 2200px; perspective-origin: 50% 20%; }
+.dm-table {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotateX(var(--tilt));
+  transform-style: preserve-3d;
+  border-radius: 34px;
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 0.22), transparent 35%, rgb(0 0 0 / 0.3)),
+    var(--grain),
+    linear-gradient(90deg, var(--wood), var(--rail) 50%, var(--wood));
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.18), inset 0 -6px 18px rgb(0 0 0 / 0.35), 0 70px 70px -10px rgb(0 0 0 / 0.65);
+}
+/* El canto de la mesa, hacia quien juega. */
+.dm-table::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 44px;
+  transform: translateY(100%) rotateX(-90deg);
+  transform-origin: top;
+  border-radius: 0 0 30px 30px;
+  background: var(--grain), linear-gradient(var(--wood), var(--wood-deep));
+}
+.dm-felt {
+  position: absolute;
+  transform-style: preserve-3d;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgb(255 255 255 / 0.16), transparent 65%),
+    var(--weave),
+    radial-gradient(ellipse at center, var(--felt), var(--felt-deep) 110%);
+  box-shadow: 0 0 0 6px var(--trim), 0 0 0 8px rgb(0 0 0 / 0.35), inset 0 8px 26px rgb(0 0 0 / 0.55), inset 0 0 0 1px rgb(0 0 0 / 0.5);
+}
+
+/* Fichas puestas. */
+.dm-spot {
+  position: absolute;
+  transform-style: preserve-3d;
+  transition: left 0.45s cubic-bezier(0.3, 0.9, 0.3, 1), top 0.45s cubic-bezier(0.3, 0.9, 0.3, 1), width 0.45s, height 0.45s;
+}
+.dm-body { position: absolute; inset: calc(var(--u) * 0.025); transform-style: preserve-3d; }
+.dm-thrown { animation: dm-throw 0.62s cubic-bezier(0.25, 0.6, 0.35, 1) backwards; }
+.dm-tile-top, .dm-tile-edge, .dm-tile-shadow { position: absolute; display: block; }
+/* Se dibuja al triple y se reduce: en perspectiva, el navegador no afina las capas y los puntos salían borrosos. */
+.dm-tile-top {
+  --v: calc(var(--u) * 3);
+  left: 0;
+  top: 0;
+  width: 300%;
+  height: 300%;
+  transform-origin: 0 0;
+  transform: translateZ(calc(var(--u) * 0.3)) scale(0.33333);
+  border-radius: calc(var(--v) * 0.15);
+  background: linear-gradient(150deg, #fffdf7, #f6ecd8 70%, #e8d9bb);
+  box-shadow: inset 0 0 0 calc(var(--v) * 0.02) #fff, inset 0 calc(var(--v) * -0.05) calc(var(--v) * 0.06) rgb(130 95 40 / 0.35);
+}
+.dm-tile-top svg, .dm-hand-tile svg { display: block; width: 100%; height: 100%; }
+.dm-tile-last { box-shadow: inset 0 0 0 calc(var(--v) * 0.055) #f0ad1c, inset 0 0 calc(var(--v) * 0.3) rgb(255 197 61 / 0.55); }
+/* El canto: capas con la misma forma, una sobre otra. */
+.dm-tile-edge {
+  inset: 0;
+  transform: translateZ(calc(var(--u) * 0.075 * var(--z)));
+  border-radius: calc(var(--u) * 0.15);
+  background: color-mix(in srgb, #dcc99f calc(var(--z) * 30%), #8f7646);
+}
+.dm-tile-shadow { position: absolute; display: block; }
+/* Se dibuja al triple y se reduce: en perspectiva, el navegador no afina las capas y los puntos salían borrosos. */
+.dm-tile-top {
+  --v: calc(var(--u) * 3);
+  left: 0;
+  top: 0;
+  width: 300%;
+  height: 300%;
+  transform-origin: 0 0;
+  transform: translateZ(calc(var(--u) * 0.3)) scale(0.33333);
+  border-radius: calc(var(--v) * 0.15);
+  background: linear-gradient(150deg, #fffdf7, #f6ecd8 70%, #e8d9bb);
+  box-shadow: inset 0 0 0 calc(var(--v) * 0.02) #fff, inset 0 calc(var(--v) * -0.05) calc(var(--v) * 0.06) rgb(130 95 40 / 0.35);
+}
+.dm-tile-top svg, .dm-hand-tile svg { display: block; width: 100%; height: 100%; }
+.dm-tile-last { box-shadow: inset 0 0 0 calc(var(--v) * 0.055) #f0ad1c, inset 0 0 calc(var(--v) * 0.3) rgb(255 197 61 / 0.55); }
+.dm-tile-edge {
+  inset: auto 0 calc(var(--u) * -0.3);
+  height: calc(var(--u) * 0.3);
+  transform: translateZ(calc(var(--u) * 0.3)) rotateX(-90deg);
+  transform-origin: top;
+  border-radius: 0 0 calc(var(--u) * 0.12) calc(var(--u) * 0.12);
+  background: linear-gradient(#efe2c6, #b79f70 60%, #7a6236);
+}
+.dm-tile-shadow { inset: calc(var(--u) * 0.08) calc(var(--u) * -0.08) calc(var(--u) * -0.14) calc(var(--u) * 0.04); border-radius: calc(var(--u) * 0.2); background: rgb(0 0 0 / 0.55); filter: blur(calc(var(--u) * 0.1)); }
+.dm-target {
+  position: absolute;
+  border: 3px dashed #ffc53d;
+  border-radius: calc(var(--u) * 0.16);
+  background: rgb(255 197 61 / 0.3);
+  animation: dm-pulse 0.9s ease-in-out infinite alternate;
+}
+.dm-target::after { content: ''; position: absolute; inset: -14px; }
+
+/* Fichas boca abajo: las de los demás y el pozo. */
+.dm-back {
+  display: block;
+  border-radius: 4px;
+  background: linear-gradient(145deg, #fffdf6, #e6d6b4);
+  box-shadow: 0 3px 0 #a78d5b, 0 6px 7px rgb(0 0 0 / 0.5), inset 0 0 0 1px #fff;
+}
+.dm-rack { position: absolute; display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: 10px; background: linear-gradient(rgb(0 0 0 / 0.45), rgb(0 0 0 / 0.2)); box-shadow: inset 0 3px 7px rgb(0 0 0 / 0.55), 0 1px 0 rgb(255 255 255 / 0.25); }
+
+/* Vasos, vistos desde arriba. */
+.dm-cup { position: absolute; border-radius: 999px; background: radial-gradient(circle, transparent 62%, rgb(0 0 0 / 0.35) 63%), #7b4b2a; box-shadow: 0 5px 9px rgb(0 0 0 / 0.45); transform-style: preserve-3d; }
+.dm-cup svg { position: absolute; left: 7%; top: 7%; width: 258%; height: 258%; transform-origin: 0 0; transform: translateZ(22px) scale(0.33333); filter: drop-shadow(0 30px 14px rgb(0 0 0 / 0.45)); }
+
+/* La mano. */
+.dm-hand { perspective: 900px; }
+.dm-hand-tile {
+  display: block;
+  aspect-ratio: 1 / 2;
+  border-radius: 16% / 8%;
+  background: linear-gradient(155deg, #fffef9, #f8efdc 65%, #e6d5b3);
+  box-shadow: 0 0.3em 0 #bba472, 0 0.42em 0 #8d7442, 0 0.95em 0.9em rgb(0 0 0 / 0.5), inset 0 0 0 1px #fff, inset 0 -0.2em 0.35em rgb(130 95 40 / 0.25);
+}
+.dm-deal { animation: dm-deal 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards; }
+
+/* La libreta. */
+.dm-notebook {
+  border-radius: 6px;
+  color: #26304f;
+  background: linear-gradient(90deg, transparent 13px, #e58a8a 13px 14px, transparent 14px), repeating-linear-gradient(transparent 0 19px, #b9cde4 19px 20px), #fffbea;
+  box-shadow: 0 8px 16px rgb(0 0 0 / 0.45), 0 1px 0 #fff inset;
+  transform: rotate(1.5deg);
+}
+
+.dm-glass { background: rgb(22 13 34 / 0.62); backdrop-filter: blur(8px); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); }
+.dm-turn { box-shadow: 0 0 0 3px #ffc53d, 0 0 22px #ffc53d; }
+.dm-bubble { animation: dm-bubble 0.35s cubic-bezier(0.2, 1.7, 0.4, 1) backwards; }
+.dm-callout { animation: dm-callout 2.1s ease-out forwards; }
+.dm-callout strong {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 0.95;
+  color: #ffc53d;
+  -webkit-text-stroke: 0.14em #35154a;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 6px 0 rgb(0 0 0 / 0.35));
+}
+/* Primero se ve la última ficha y el aviso; después, las cuentas. */
+.dm-result { animation: dm-result 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1) 1.7s backwards; }
+.dm-dots i { display: inline-block; width: 5px; height: 5px; margin-left: 3px; border-radius: 9px; background: currentColor; animation: dm-dot 1s infinite; }
+.dm-dots i:nth-child(2) { animation-delay: 0.15s; }
+.dm-dots i:nth-child(3) { animation-delay: 0.3s; }
+.dm-bulb { animation: dm-bulb 3.6s ease-in-out infinite; }
+
+@keyframes dm-throw {
+  0% { transform: translate3d(var(--from-x), var(--from-y), 190px) rotate(-150deg) scale(1.35); opacity: 0; }
+  15% { opacity: 1; }
+  58% { transform: translate3d(0, 0, 0) rotate(4deg); }
+  72% { transform: translate3d(0, 0, 12px) rotate(-3deg); }
+  100% { transform: none; }
+}
+@keyframes dm-deal { from { transform: translateY(-45vh) rotate(-60deg) scale(0.5); opacity: 0; } }
+@keyframes dm-pulse { to { background: rgb(255 197 61 / 0.65); } }
+@keyframes dm-bubble { from { transform: scale(0); } }
+@keyframes dm-callout {
+  0% { transform: scale(2.4) rotate(-14deg); opacity: 0; }
+  14% { transform: scale(0.94) rotate(-5deg); opacity: 1; }
+  20%, 78% { transform: scale(1) rotate(-5deg); opacity: 1; }
+  100% { transform: scale(1.06) rotate(-5deg) translateY(-24px); opacity: 0; }
+}
+@keyframes dm-result { from { transform: translateY(60px); opacity: 0; } }
+@keyframes dm-dot { 50% { transform: translateY(-4px); opacity: 0.5; } }
+@keyframes dm-bulb { 50% { opacity: 0.72; } }

@@ -2,9 +2,9 @@ import type { GameMode, ResultRow } from '@sopa/shared';
 import { progressOf } from './state';
 import type { PlayerState } from './state';
 
-/** Dominó: solo hay dos puestos. Perder contra la máquina no es quedar en primer lugar. */
-export const rankTeams = (rows: readonly ResultRow[]): ResultRow[] =>
-  rows.map((r) => ({ ...r, position: r.completed && !r.abandoned ? 1 : 2 }));
+/** Dominó: el puesto se cuenta con toda la mesa, también con la máquina. Perder contra ella no es quedar en primer lugar. */
+export const rankTable = (rows: readonly ResultRow[], points: readonly number[]): ResultRow[] =>
+  rows.map((r) => ({ ...r, position: r.abandoned ? points.length : 1 + points.filter((p) => p > r.score).length }));
 
 /**
  * Clasificación final.

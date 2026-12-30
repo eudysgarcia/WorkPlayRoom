@@ -3,7 +3,7 @@ import { CATEGORIES, DIRECTIONS, MAX_BOARD_SIZE, MAX_WORDS, maxWordsForSize, MIN
 import type { CategoryId } from '@sopa/engine';
 import { CROSSWORD_LEVELS, CROSSWORD_THEMES } from '@sopa/crossword-engine';
 import type { CrosswordThemeId } from '@sopa/crossword-engine';
-import { DOMINO_GOALS, PARTNERS } from '@sopa/domino-engine';
+import { DOMINO_GOALS, DOMINO_MODES, PARTNERS, RULES } from '@sopa/domino-engine';
 import { SLIDE_SIZES } from '@sopa/fifteen-engine';
 import { ANSWER_MAX, CATEGORY_MAX, LETTERS, MAX_CATEGORIES, MIN_CATEGORIES, normalizeStopAnswer, playableLetters } from '@sopa/stop-game-engine';
 import { SUDOKU_LEVELS } from '@sopa/sudoku-engine';
@@ -133,6 +133,8 @@ export type QuinceRoomConfig = z.infer<typeof quinceRoomConfigSchema>;
 export const dominoRoomConfigSchema = z.object({
   game: z.literal('domino'),
   mode: z.literal('race'),
+  /** Parejas, Pintintín, todos contra todos, mano a mano o americano. */
+  style: z.enum(DOMINO_MODES).default('parejas'),
   goal: z.literal(DOMINO_GOALS),
   /** Capicúa, paso corrido y pase de salida. */
   bonuses: z.boolean(),
@@ -140,7 +142,7 @@ export const dominoRoomConfigSchema = z.object({
   /** Con quién hace pareja la primera persona de la sala, por orden de llegada. */
   partner: z.literal(PARTNERS),
   maxPlayers: z.number().int().min(MIN_PLAYERS).max(DOMINO_SEATS),
-});
+}).refine((c) => c.maxPlayers <= RULES[c.style].seats, { path: ['maxPlayers'] });
 export type DominoRoomConfig = z.infer<typeof dominoRoomConfigSchema>;
 
 export type RoomConfig = SopaRoomConfig | SuquikaRoomConfig | CruzaoRoomConfig | TermineRoomConfig | BingoRoomConfig | QuinceRoomConfig | DominoRoomConfig;

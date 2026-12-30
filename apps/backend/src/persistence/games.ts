@@ -40,7 +40,7 @@ export function buildGameRecord(state: RoomState, boards: BoardMap): GameRecord 
     id: results.gameId,
     game: config.game,
     mode: results.mode,
-    difficulty: config.game === 'domino' ? `a-${config.goal}` : config.game === 'quince' ? `${config.size}x${config.size}` : config.game === 'bingo' ? config.pattern : config.game === 'termine' ? (config.durationSec === 0 ? 'sin-tiempo' : 'con-tiempo') : config.difficulty,
+    difficulty: config.game === 'domino' ? (config.style === 'parejas' ? `a-${config.goal}` : `${config.style}-${config.goal}`) : config.game === 'quince' ? `${config.size}x${config.size}` : config.game === 'bingo' ? config.pattern : config.game === 'termine' ? (config.durationSec === 0 ? 'sin-tiempo' : 'con-tiempo') : config.difficulty,
     theme: 'theme' in config ? config.theme : '',
     reason: results.reason,
     wordsTotal: game.total,

@@ -22,7 +22,7 @@ async function playAlong(p: TestPlayer, until: () => boolean): Promise<void> {
     if (until()) return;
     const { table } = game(p);
     step = table.step;
-    const [move] = movesFor(table.mine, table.line, table.hand === 1);
+    const [move] = movesFor(table.mine, table);
     if (!move) throw new Error('le toca sin tener ficha');
     p.send('domino:play', move);
     // Por debajo del límite de mensajes.
@@ -31,7 +31,7 @@ async function playAlong(p: TestPlayer, until: () => boolean): Promise<void> {
 }
 
 it('partida de Dominó: máquina en las sillas vacías, reconexión, resultado y registro', async () => {
-  const config: DominoRoomConfig = { game: 'domino', mode: 'race', goal: 100, bonuses: true, turnSec: 60, partner: 2, maxPlayers: 4 };
+  const config: DominoRoomConfig = { game: 'domino', mode: 'race', style: 'parejas', goal: 100, bonuses: true, turnSec: 60, partner: 2, maxPlayers: 4 };
   const { code, players: [host, joined] } = await server.lobby(2, config);
   if (!host || !joined) throw new Error();
   let guest = joined;
@@ -58,4 +58,16 @@ it('partida de Dominó: máquina en las sillas vacías, reconexión, resultado y
   const stats = async (): Promise<{ games: number }> => (await server.api('GET', '/api/me/stats?game=domino', undefined, token)).json() as Promise<{ games: number }>;
   for (let i = 0; i < 50 && (await stats()).games === 0; i++) await sleep(50);
   expect(await stats()).toMatchObject({ games: 1, wins: 1, history: [{ difficulty: 'a-100', position: 1 }] });
+}, 120_000);
+
+it('mano a mano en sala: dos sillas, pozo que se roba y una sola persona ganadora', async () => {
+  const config: DominoRoomConfig = { game: 'domino', mode: 'race', style: 'mano', goal: 100, bonuses: true, turnSec: 60, partner: 2, maxPlayers: 2 };
+  const { players: [host, guest] } = await server.lobby(2, config);
+  if (!host || !guest) throw new Error();
+  host.send('game:start', {});
+  await Promise.all([host, guest].map((p) => p.until(() => p.view?.game === 'domino')));
+  expect(game(host)).toMatchObject({ seats: [{ bot: false }, { bot: false }], table: { mode: 'mano', pozo: 14, counts: [7, 7] } });
+  await Promise.all([host, guest].map((p) => playAlong(p, () => p.all('game:results').length > 0)));
+  const { results } = await host.next('game:results');
+  expect(results.rows.map((r) => [r.position, r.completed])).toEqual([[1, true], [2, false]]);
 }, 120_000);

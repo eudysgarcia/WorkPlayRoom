@@ -5,7 +5,7 @@ import { Card, Segmented } from '../../components/ui';
 
 /** Quién juega con quién. Las sillas que falten las ocupa la máquina. */
 export function Pairs({ config, players, onChange }: { config: DominoRoomConfig; players: readonly PlayerView[]; onChange: ((partner: DominoRoomConfig['partner']) => void) | null }) {
-  const names = seating(config.partner).map((order, seat) => players[order]?.nickname ?? `${DOMINO_BOTS[seat] ?? ''} (máquina)`);
+  const names = seating(config.style, config.partner).map((order, seat) => players[order]?.nickname ?? `${DOMINO_BOTS[seat] ?? ''} (máquina)`);
   const [first] = players;
   // Dos sillas vacías son lo mismo para quien elige: basta con ofrecer una.
   const options = PARTNERS.filter((n) => n <= players.length).map((n) => ({ value: n, label: players[n]?.nickname ?? 'La máquina' }));

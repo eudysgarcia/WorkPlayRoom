@@ -1,4 +1,4 @@
-import type { GameId, GameResults, ResultRow, RoomView } from '@sopa/shared';
+import type { GameId, GameResults, ResultRow, RoomConfig, RoomView } from '@sopa/shared';
 import { RotateCcw, Share2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Avatar } from '../../components/Avatar';
@@ -12,9 +12,10 @@ import { countUnits, GAMES } from '../games';
 
 const MEDALS = ['🥇', '🥈', '🥉'] as const;
 
-function detail(row: ResultRow, mode: GameResults['mode'], game: GameId): string {
+function detail(row: ResultRow, mode: GameResults['mode'], config: RoomConfig): string {
+  const { game } = config;
   if (row.abandoned) return `Abandonó con ${countUnits(game, row.found)}`;
-  if (game === 'domino') return row.completed ? 'Pareja ganadora' : 'Pareja perdedora';
+  if (config.game === 'domino') return config.style === 'parejas' ? (row.completed ? 'Pareja ganadora' : 'Pareja perdedora') : row.completed ? 'Ganó la partida' : `De ${row.total} para ganar`;
   const progress = `${row.found} de ${countUnits(game, row.total)}`;
   if (row.out) return `Se quedó sin vidas con ${countUnits(game, row.found)}`;
   if (mode === 'race') return row.completed ? (game === 'bingo' ? 'Cantó bingo' : 'Tablero completo') : progress;
@@ -73,7 +74,7 @@ export function RoomResults({ room, results }: { room: RoomView; results: GameRe
             <Avatar index={r.avatar} size={r.position === 1 ? 64 : 48} dimmed={r.abandoned} className="rounded-full" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-lg font-medium">{r.nickname}{r.playerId === you && ' (tú)'}</p>
-              <p className={r.position === 1 && !r.abandoned ? 'text-night/80' : 'text-muted'}>{detail(r, results.mode, room.config.game)}</p>
+              <p className={r.position === 1 && !r.abandoned ? 'text-night/80' : 'text-muted'}>{detail(r, results.mode, room.config)}</p>
             </div>
             <span className="text-right font-display text-2xl font-extrabold leading-none tabular-nums sm:text-3xl">{metric(r)}{showPoints && <span className="block text-sm font-medium">puntos</span>}</span>
           </motion.li>

@@ -1,27 +1,24 @@
-import { SEATS, viewFrom } from '@sopa/domino-engine';
+import { RULES, seatsOf, viewFrom } from '@sopa/domino-engine';
 import { DOMINO_BOTS } from '@sopa/shared';
 import type { DominoSeat } from '@sopa/shared';
-import { Flag, Share2 } from 'lucide-react';
+import { Share2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
-import { Button, Card, LinkButton, Modal } from '../../components/ui';
+import { Button, Card, LinkButton, Modal, Segmented } from '../../components/ui';
 import { useNow } from '../../hooks/useNow';
 import { formatClock, formatDuration, plural } from '../../services/format';
 import { shareText } from '../../services/share';
 import { playSound } from '../../services/sound';
 import { elapsedOf, usePlayClock } from '../../stores/clock';
-import { isPassing, isWaiting, SOLO_SEAT, useDomino } from '../../stores/domino';
+import { delayOf, isWaiting, SOLO_SEAT, useDomino } from '../../stores/domino';
 import { useProfile } from '../../stores/profile';
 import { toast } from '../../stores/toasts';
-import { Stat } from '../gameplay/GameLayout';
 import { APP_NAME } from '../games';
 import { SoloSummary } from '../results/SoloSummary';
 import { DominoFields, DominoRules } from './DominoFields';
 import { DominoTable } from './DominoTable';
 
 const PLAY = '/domino/solo/jugar';
-const BOT_MS = 1100;
-const PASS_MS = 900;
 const noLimit = (): void => undefined;
 
 export function DominoSetupPage() {
@@ -37,10 +34,11 @@ export function DominoSetupPage() {
         </Card>
       )}
       <Card className="grid gap-6">
-        <DominoFields {...prefs} onGoal={(goal) => setPrefs({ goal })} onBonuses={(bonuses) => setPrefs({ bonuses })} />
+        <DominoFields {...prefs} onMode={(mode) => setPrefs({ mode })} onGoal={(goal) => setPrefs({ goal })} onBonuses={(bonuses) => setPrefs({ bonuses })} />
+        <Segmented label="Ritmo de la máquina" value={prefs.pace} onChange={(pace) => setPrefs({ pace })} options={[{ value: 'tranquilo', label: 'Tranquilo' }, { value: 'normal', label: 'Normal' }, { value: 'rapido', label: 'Rápido' }]} />
         <div className="grid gap-3 border-t-2 border-line pt-4">
-          <p className="text-pretty">La máquina ocupa las otras tres sillas: tu frente y los dos rivales. No ve tus fichas ni las de los demás.</p>
-          <DominoRules />
+          <p className="text-pretty">{RULES[prefs.mode].pairs ? 'La máquina ocupa las otras tres sillas: tu frente y los dos rivales.' : 'La máquina ocupa las demás sillas.'} No ve tus fichas ni las de los demás.</p>
+          <DominoRules mode={prefs.mode} />
         </div>
       </Card>
       <Button size="lg" onClick={() => { start(); void navigate(PLAY); }}>Jugar</Button>
@@ -49,7 +47,7 @@ export function DominoSetupPage() {
 }
 
 export function DominoGamePage() {
-  const { game, outcome, play, advance, next, finish, resume, pause } = useDomino();
+  const { game, outcome, play, advance, next, finish, resume, pause, prefs: { pace } } = useDomino();
   const { nickname, avatar } = useProfile();
   const now = useNow(250, game !== null);
   const [leaving, setLeaving] = useState(false);
@@ -59,29 +57,20 @@ export function DominoGamePage() {
 
   useEffect(() => {
     if (!match || isWaiting(match) || leaving) return;
-    const timer = setTimeout(advance, isPassing(match) ? PASS_MS : BOT_MS);
+    const timer = setTimeout(advance, delayOf(match, pace));
     return () => clearTimeout(timer);
-  }, [match, advance, leaving]);
+  }, [match, advance, leaving, pace]);
   useEffect(() => {
-    if (match?.winner === 0) playSound('win');
-  }, [match?.winner]);
+    if (match && match.winner === SOLO_SEAT) playSound('win');
+  }, [match]);
 
   if (!game || !table) return <Navigate to={outcome ? '/domino/solo/resultado' : '/domino/solo'} replace />;
-  const seats = SEATS.map((s): DominoSeat => (s === SOLO_SEAT ? { playerId: null, nickname, avatar, bot: false } : { playerId: null, nickname: DOMINO_BOTS[s] ?? 'Máquina', avatar: 8 + s, bot: true }));
+  const seats = seatsOf(table.mode).map((s): DominoSeat => (s === SOLO_SEAT ? { playerId: null, nickname, avatar, bot: false } : { playerId: null, nickname: DOMINO_BOTS[s] ?? 'Máquina', avatar: 8 + s, bot: true }));
   return (
     <>
       <DominoTable
         table={table} seats={seats} onPlay={play}
-        top={
-          <div className="flex items-center justify-between gap-3 pt-3">
-            <Button tone="plain" size="sm" onClick={() => setLeaving(true)}><Flag className="size-4" aria-hidden /> <span className="sr-only sm:not-sr-only">Terminar</span></Button>
-            <div className="flex items-center gap-4 sm:gap-8">
-              <Stat label="Tiempo" testId="clock">{formatClock(elapsedOf(game, now))}</Stat>
-              <Stat label="Nosotros" testId="progress">{table.points[0]}/{table.goal}</Stat>
-              <Stat label="Ellos" testId="theirs">{table.points[1]}/{table.goal}</Stat>
-            </div>
-          </div>
-        }
+        clock={formatClock(elapsedOf(game, now))} onLeave={() => setLeaving(true)} leaveLabel="Terminar"
         next={<Button onClick={next}>{table.winner === null ? 'Siguiente mano' : 'Ver resultado'}</Button>}
       />
       <Modal open={leaving} title="¿Terminar la partida?" onClose={() => setLeaving(false)}>
@@ -100,18 +89,20 @@ export function DominoResultPage() {
   const navigate = useNavigate();
   const { outcome, game, start } = useDomino();
   if (!outcome) return <Navigate to={game ? PLAY : '/domino/solo'} replace />;
-  const { result, points, hands, isRecord, previousBest } = outcome;
-  const lost = points[1] >= result.total;
+  const { result, mode, points, hands, winner, isRecord, previousBest } = outcome;
+  const { pairs } = RULES[mode];
+  const names = pairs ? ['Nosotros', 'Ellos'] : seatsOf(mode).map((s) => (s === SOLO_SEAT ? 'Tú' : (DOMINO_BOTS[s] ?? 'Máquina')));
+  const title = result.completed ? (pairs ? '¡Ganaron la partida!' : '¡Ganaste la partida!') : winner === null ? 'Partida sin terminar' : pairs ? 'Ganaron ellos' : `Ganó ${names[winner] ?? 'la máquina'}`;
   const share = async (): Promise<void> => {
-    const sent = await shareText(`Dominó a ${result.total}\n${result.completed ? 'Ganamos' : 'Quedamos'} ${points[0]} a ${points[1]} en ${plural(hands, 'mano', 'manos')}\nEn ${APP_NAME}:`, location.origin + location.pathname);
+    const sent = await shareText(`Dominó · ${result.label}\n${names.map((n, i) => `${n} ${points[i] ?? 0}`).join(' · ')}\nEn ${plural(hands, 'mano', 'manos')}. ${APP_NAME}:`, location.origin + location.pathname);
     if (sent === 'copied') toast('Resultado copiado', 'good');
     if (sent === 'failed') toast('No se pudo copiar', 'bad');
   };
   return (
     <SoloSummary
-      label={`Dominó · ${result.label}`} title={result.completed ? '¡Ganaron la partida!' : lost ? 'Ganaron ellos' : 'Partida sin terminar'} celebrate={result.completed}
-      figures={[['Nosotros', points[0]], ['Ellos', points[1]], ['Manos', hands], ['Tiempo', formatDuration(result.elapsedMs)]]}
-      record={isRecord ? (previousBest ? '¡Es tu victoria más rápida!' : 'Es tu primera victoria a estos puntos.') : previousBest ? `Tu victoria más rápida: ${formatDuration(previousBest.elapsedMs)}` : 'Gana una partida para marcar tu primer récord.'}
+      label={`Dominó · ${result.label}`} title={title} celebrate={result.completed}
+      figures={[...names.map((n, i) => [n, points[i] ?? 0] as const), ['Manos', hands], ['Tiempo', formatDuration(result.elapsedMs)]]}
+      record={isRecord ? (previousBest ? '¡Es tu victoria más rápida!' : 'Es tu primera victoria en este modo y a estos puntos.') : previousBest ? `Tu victoria más rápida: ${formatDuration(previousBest.elapsedMs)}` : 'Gana una partida para marcar tu primer récord.'}
       actions={
         <>
           <Button onClick={() => { start(); void navigate(PLAY); }}>Jugar otra vez</Button>

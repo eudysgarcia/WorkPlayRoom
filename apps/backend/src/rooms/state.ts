@@ -1,4 +1,5 @@
 import type { BingoCard } from '@sopa/bingo-engine';
+import { upgradeMatch } from '@sopa/domino-engine';
 import type { Match } from '@sopa/domino-engine';
 import type { CrosswordPuzzle } from '@sopa/crossword-engine';
 import type { Board, Word } from '@sopa/engine';
@@ -133,6 +134,7 @@ export function upgradeState(state: RoomState): RoomState {
     state.game.bingo ??= null;
     state.game.slides ??= null;
     state.game.domino ??= null;
+    if (state.game.domino) state.game.domino.match = upgradeMatch(state.game.domino.match);
   }
   return state;
 }

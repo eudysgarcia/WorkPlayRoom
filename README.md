@@ -10,7 +10,7 @@ Juegos rápidos para la pausa, casi todos también en solitario, y en salas priv
 - **Termine:** una letra, varias categorías y poco tiempo. Quien acaba grita «¡Terminé!» y la sala decide entre todos cuánto vale cada respuesta. También con reto diario.
 - **Bingo:** las mismas 75 bolas para todos y un cartón para cada quien. Solo en sala: gana quien canta primero.
 - **Quince:** el juego del 15. Desliza las fichas hasta ordenarlas, desde 3×3 hasta 10×10. En sala todos parten de la misma mezcla.
-- **Dominó:** el dominicano, en dos parejas y a 100 o 200 puntos, con tranque, capicúa, paso corrido y pase de salida. Contra la máquina o en sala, donde ocupa las sillas vacías.
+- **Dominó:** cinco modos (parejas dominicano, Pintintín, todos contra todos, mano a mano y americano) sobre una mesa en perspectiva. Contra la máquina, a tu ritmo, o en sala, donde ocupa las sillas vacías.
 
 ## Empezar
 

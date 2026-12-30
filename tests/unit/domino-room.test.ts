@@ -1,14 +1,14 @@
-import { chooseMove, legalMoves, teamOf } from '@sopa/domino-engine';
+import { chooseMove, DOMINO_MODES, legalMoves, mustDraw, RULES, sideOf } from '@sopa/domino-engine';
 import type { Match, Seat } from '@sopa/domino-engine';
 import { clientEventSchema, DOMINO_BOTS, roomConfigSchema } from '@sopa/shared';
 import type { DominoGameView, DominoRoomConfig } from '@sopa/shared';
 import { describe, expect, it } from 'vitest';
-import { BOT_MS, HAND_END_MS, PASS_MS } from '../../apps/backend/src/rooms/domino-match';
+import { BOT_MS, DEAL_MS, DRAW_MS, HAND_END_MS, PASS_MS } from '../../apps/backend/src/rooms/domino-match';
 import { createRoomState, Room } from '../../apps/backend/src/rooms/room';
 import { upgradeState } from '../../apps/backend/src/rooms/state';
 import type { DominoState, RoomState } from '../../apps/backend/src/rooms/state';
 
-const config: DominoRoomConfig = { game: 'domino', mode: 'race', goal: 100, bonuses: true, turnSec: 30, partner: 2, maxPlayers: 4 };
+const config: DominoRoomConfig = { game: 'domino', mode: 'race', style: 'parejas', goal: 100, bonuses: true, turnSec: 30, partner: 2, maxPlayers: 4 };
 const profile = (id: string) => ({ id, nickname: id.toUpperCase(), avatar: 0 });
 const settings = { countdownMs: 4000, reconnectGraceMs: 60_000, lobbyIdleMs: 600_000, finishedTtlMs: 900_000, raceLimitMs: 1_200_000, fairnessTolerance: 0.06, scoreDurationOverrideMs: null };
 
@@ -96,8 +96,9 @@ describe('Dominó en sala', () => {
       const m = match(room);
       const wait = domino(room).dueAt - now;
       const isBot = domino(room).seats[m.turn] === null;
-      expect(wait).toBe(m.end ? HAND_END_MS : legalMoves(m, m.turn).length === 0 ? PASS_MS : isBot ? BOT_MS : 30_000);
-      waits.add(wait);
+      const kind = m.end ? HAND_END_MS : legalMoves(m, m.turn).length === 0 ? PASS_MS : isBot ? BOT_MS : 30_000;
+      expect(wait).toBe(kind + (m.line.length === 0 ? DEAL_MS : 0));
+      waits.add(kind);
       room.tick(domino(room).dueAt - 1);
       expect(match(room)).toBe(m);
       now = domino(room).dueAt;
@@ -111,11 +112,11 @@ describe('Dominó en sala', () => {
     playOut(room);
     const m = match(room);
     expect(room.state).toMatchObject({ status: 'FINISHED', results: { reason: 'completed' } });
-    const winners = ['a', 'b', 'c', 'd'].filter((_, s) => teamOf(s as Seat) === m.winner);
+    const winners = ['a', 'b', 'c', 'd'].filter((_, s) => sideOf('parejas', s as Seat) === m.winner);
     const rows = room.state.results?.rows ?? [];
     expect(rows.filter((r) => r.position === 1).map((r) => r.playerId).sort()).toEqual(winners);
     expect(rows.filter((r) => r.position === 2 && !r.completed)).toHaveLength(2);
-    for (const r of rows) expect(r.score).toBe(m.points[teamOf(['a', 'b', 'c', 'd'].indexOf(r.playerId) as Seat)]);
+    for (const r of rows) expect(r.score).toBe(m.points[sideOf('parejas', ['a', 'b', 'c', 'd'].indexOf(r.playerId) as Seat)]);
   });
 
   it('perder contra la máquina no cuenta como victoria', () => {
@@ -137,7 +138,7 @@ describe('Dominó en sala', () => {
     const id = domino(room).seats[match(room).turn] ?? '';
     room.leave(id, now + 10);
     expect(room.state.status).toBe('PLAYING');
-    expect(domino(room).dueAt).toBe(now + 10 + BOT_MS);
+    expect(domino(room).dueAt).toBe(now + 10 + BOT_MS + (match(room).line.length === 0 ? DEAL_MS : 0));
     const others = ['a', 'b', 'c', 'd'].filter((p) => p !== id);
     expect(view(room, others[0] ?? '').seats.filter((s) => s.bot)).toHaveLength(1);
     others.slice(0, 2).forEach((p) => room.leave(p, now + 20));
@@ -159,11 +160,63 @@ describe('Dominó en sala', () => {
 
   it('solo se admiten configuraciones y jugadas de la pantalla, y se abren las salas de antes', () => {
     const ok = (change: object): boolean => roomConfigSchema.safeParse({ ...config, ...change }).success;
-    expect([ok({}), ok({ goal: 150 }), ok({ partner: 0 }), ok({ maxPlayers: 5 }), ok({ turnSec: 1 })]).toEqual([true, false, false, false, false]);
+    expect([ok({}), ok({ goal: 175 }), ok({ partner: 0 }), ok({ maxPlayers: 5 }), ok({ turnSec: 1 })]).toEqual([true, false, false, false, false]);
     const move = (payload: object): boolean => clientEventSchema.safeParse({ v: 1, type: 'domino:play', payload }).success;
-    expect([move({ tile: 27, end: 'left' }), move({ tile: 28, end: 'left' }), move({ tile: 1, end: 'up' })]).toEqual([true, false, false]);
+    expect([move({ tile: 27, end: 'left' }), move({ tile: 28, end: 'left' }), move({ tile: 1, end: 'centro' })]).toEqual([true, false, false]);
     const state = structuredClone(playing(['a', 'b']).state) as Omit<RoomState, 'game'> & { game: Partial<NonNullable<RoomState['game']>> };
     delete state.game.domino;
     expect(upgradeState(state as RoomState).game?.domino).toBeNull();
+  });
+
+  it('todos los modos en sala: sillas, robo a su ritmo y puestos contando a la máquina', () => {
+    const positions = new Set<number>();
+    let draws = 0;
+    for (const style of DOMINO_MODES) {
+      const { seats, goal } = RULES[style];
+      for (let i = 0; i < 6; i++) {
+        const room = playing(['a', 'b'], { style, goal, maxPlayers: seats }, `${style}${i}`);
+        expect(view(room, 'b').table).toMatchObject({ mode: style, seat: 1, counts: Array(seats).fill(RULES[style].hand) });
+        let now = 4000;
+        for (let n = 0; n < 9000 && room.state.status === 'PLAYING'; n++) {
+          if (mustDraw(match(room))) {
+            draws++;
+            expect(domino(room).dueAt - now).toBe(DRAW_MS);
+          }
+          now = step(room, now);
+        }
+        const m = match(room);
+        expect(room.state).toMatchObject({ status: 'FINISHED', results: { reason: 'completed' } });
+        for (const r of room.state.results?.rows ?? []) {
+          const side = sideOf(style, r.playerId === 'a' ? 0 : 1);
+          expect([r.score, r.completed]).toEqual([m.points[side], m.winner === side]);
+          expect(r.position === 1).toBe(m.winner === side);
+          positions.add(r.position);
+        }
+      }
+    }
+    expect(draws).toBeGreaterThan(20);
+    expect(positions.size).toBeGreaterThan(2);
+  });
+
+  it('no se cambia a un modo con menos sillas que personas, ni se admiten más personas que sillas', () => {
+    const room = new Room(createRoomState('ABCDEF', { name: 'Sala', config }, profile('a'), 0), {}, settings, () => 'x');
+    ['a', 'b', 'c'].forEach((id) => room.join(profile(id), 0));
+    expect(() => room.update('a', { config: { ...config, style: 'mano', maxPlayers: 2 } })).toThrow();
+    expect(room.state.config).toMatchObject({ style: 'parejas' });
+    room.update('a', { config: { ...config, style: 'pintintin', goal: 150, maxPlayers: 3 } });
+    expect(room.state.config).toMatchObject({ style: 'pintintin', maxPlayers: 3 });
+    expect(roomConfigSchema.safeParse({ ...config, style: 'mano', maxPlayers: 4 }).success).toBe(false);
+  });
+
+  it('las salas y partidas abiertas antes de los modos siguen en parejas', () => {
+    const state = structuredClone(playing(['a', 'b']).state);
+    const { style, ...oldConfig } = state.config as DominoRoomConfig;
+    expect(style).toBe('parejas');
+    if (!state.game?.domino) throw new Error();
+    const { mode, pozo, drawn, opener, spinner, up, down, ...oldMatch } = state.game.domino.match;
+    const saved = { ...state, config: oldConfig, game: { ...state.game, domino: { ...state.game.domino, match: oldMatch } } } as unknown as RoomState;
+    const upgraded = upgradeState(saved);
+    expect(upgraded.config).toMatchObject({ style: 'parejas' });
+    expect(upgraded.game?.domino?.match).toMatchObject({ mode, pozo, drawn, opener, spinner, up, down });
   });
 });

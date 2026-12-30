@@ -1,18 +1,22 @@
-import { autoPlay, createMatch, legalMoves, nextHand, play, SEATS, seating, teamOf, viewFrom } from '@sopa/domino-engine';
+import { autoPlay, createMatch, legalMoves, mustDraw, nextHand, play, seating, seatsOf, sideOf, viewFrom } from '@sopa/domino-engine';
 import type { Match, Move, Seat } from '@sopa/domino-engine';
 import { DOMINO_BOTS } from '@sopa/shared';
 import type { DominoGameView, DominoRoomConfig, DominoSeat } from '@sopa/shared';
 import type { DominoState, PlayerState } from './state';
 
 /** Lo que tarda la máquina en jugar: da tiempo a ver la mesa. */
-export const BOT_MS = 1500;
+export const BOT_MS = 2600;
 /** Quien no tiene ficha pasa solo, tras dejar ver que le tocaba. */
-export const PASS_MS = 1200;
+export const PASS_MS = 1900;
+/** Robar del pozo, ficha a ficha. */
+export const DRAW_MS = 900;
+/** Al empezar cada mano se baraja y se reparte: nadie juega hasta entonces. */
+export const DEAL_MS = 1800;
 /** Entre mano y mano se enseñan las fichas y los puntos. */
-export const HAND_END_MS = 9000;
+export const HAND_END_MS = 12_000;
 
 interface Hooks {
-  /** Solo en pruebas: acorta las tres esperas. */
+  /** Solo en pruebas: acorta las esperas. */
   paceMs?: number | null | undefined;
   changed: (now: number) => void;
   changedFor: (player: PlayerState, now: number) => void;
@@ -24,9 +28,9 @@ const nothing = (): void => undefined;
 const NO_HOOKS: Hooks = { changed: nothing, changedFor: nothing, scored: nothing, finish: nothing };
 
 /** Las sillas libres las ocupa la máquina. */
-export function newDominoState({ goal, bonuses, partner }: DominoRoomConfig, players: readonly PlayerState[], shuffle: string): DominoState {
-  const seats = seating(partner).map((order) => players[order]?.id ?? null);
-  return { match: createMatch(shuffle, { goal, bonuses }), shuffle, seats, dueAt: 0 };
+export function newDominoState({ style, goal, bonuses, partner }: DominoRoomConfig, players: readonly PlayerState[], shuffle: string): DominoState {
+  const seats = seating(style, partner).map((order) => players[order]?.id ?? null);
+  return { match: createMatch(shuffle, { mode: style, goal, bonuses }), shuffle, seats, dueAt: 0 };
 }
 
 /** Mesa de Dominó. Las manos nunca salen del servidor hasta que acaba cada ronda: cada quien recibe solo la suya. */
@@ -78,7 +82,7 @@ export class DominoMatch {
     return {
       game: 'domino',
       table: viewFrom(match, this.seatOf(playerId) ?? 0),
-      seats: SEATS.map((s) => this.seat(s)),
+      seats: seatsOf(match.mode).map((s) => this.seat(s)),
       turnEndsAt: this.isDeciding() ? dueAt : null,
       nextHandAt: match.end ? dueAt : null,
     };
@@ -90,13 +94,13 @@ export class DominoMatch {
     state.match = match;
     state.dueAt = now + this.wait();
     if (match.sheet.length !== before.sheet.length) {
-      for (const seat of SEATS) {
+      for (const seat of seatsOf(match.mode)) {
         const player = this.players.find((p) => p.id === state.seats[seat]);
         if (!player || player.status === 'abandoned') continue;
-        const points = match.points[teamOf(seat)];
+        const points = match.points[sideOf(match.mode, seat)] ?? 0;
         if (points !== player.valid) Object.assign(player, { valid: points, score: points, lastFoundMs: elapsed });
         // Desde aquí la victoria es suya, aunque se vaya antes de ver el resultado.
-        if (match.winner === teamOf(seat)) Object.assign(player, { status: 'finished', finishedMs: elapsed } satisfies Partial<PlayerState>);
+        if (match.winner === sideOf(match.mode, seat)) Object.assign(player, { status: 'finished', finishedMs: elapsed } satisfies Partial<PlayerState>);
       }
       this.hooks.scored();
     }
@@ -105,8 +109,12 @@ export class DominoMatch {
 
   private wait(): number {
     const { match } = this.state;
-    if (this.isDeciding()) return this.config.turnSec * 1000;
-    return this.hooks.paceMs ?? (match.end ? HAND_END_MS : legalMoves(match, match.turn).length === 0 ? PASS_MS : BOT_MS);
+    const isDealing = match.line.length === 0;
+    if (this.isDeciding()) return this.config.turnSec * 1000 + (isDealing ? DEAL_MS : 0);
+    if (this.hooks.paceMs != null) return this.hooks.paceMs;
+    if (match.end) return HAND_END_MS;
+    if (mustDraw(match)) return DRAW_MS;
+    return legalMoves(match, match.turn).length === 0 ? PASS_MS : BOT_MS + (isDealing ? DEAL_MS : 0);
   }
 
   /** ¿Le toca elegir ficha a una persona? */
@@ -116,7 +124,7 @@ export class DominoMatch {
   }
 
   private seatOf(playerId: string): Seat | null {
-    return SEATS.find((s) => this.state.seats[s] === playerId) ?? null;
+    return seatsOf(this.state.match.mode).find((s) => this.state.seats[s] === playerId) ?? null;
   }
 
   private seat(seat: Seat): DominoSeat {

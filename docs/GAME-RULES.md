@@ -174,27 +174,41 @@ El juego del 15: fichas numeradas y un hueco. Hay que dejarlas en orden, fila a 
 
 # Dominó
 
-El dominó dominicano: doble seis, cuatro sillas en dos parejas, siete fichas por persona y sin pozo. Los compañeros se sientan de frente y se juega hacia la derecha.
+Fichas de doble seis. Se juega hacia la derecha. En todos los modos:
 
-1. La primera mano la abre quien tenga el doble seis, con esa ficha. Las demás las abre, con la que quiera, quien ganó la anterior.
-2. Quien lleva una ficha que encaje tiene que jugar. Quien no lleva, pasa; el juego lo hace solo.
+1. La primera mano la abre, con esa ficha, quien tenga el doble más alto que se repartió. Las demás las abre, con la que quiera, quien ganó la anterior.
+2. Quien lleva una ficha que encaje tiene que jugar. Quien no lleva, roba si hay pozo y, si no, pasa. El juego lo hace solo.
 3. La mano acaba cuando alguien se queda sin fichas (**dominó**) o cuando nadie puede jugar (**tranque**).
-4. En un tranque se comparan solo quien trancó y quien tiene a su derecha: gana quien lleve menos puntos. El empate es de quien trancó.
-5. La pareja ganadora se anota todo lo que quedó en las cuatro manos, también lo de su compañero.
-6. Gana la pareja que llega a 200 (o a 100).
+4. Quien gana la mano se anota todo lo que quedó en las manos.
 
-**Premios**, de 25 puntos cada uno y opcionales:
+| Modo | Sillas | Fichas | Pozo | Meta habitual | Premios |
+|---|---|---|---|---|---|
+| En parejas | 4, dos contra dos | 7 | No | 200 | Capicúa, paso corrido, pase de salida |
+| Pintintín | 3, por libre | 7 (sobran 7, tapadas) | No | 150 | Capicúa, paso corrido, pase de salida |
+| Todos contra todos | 4, por libre | 7 | No | 200 | Capicúa, paso corrido |
+| Mano a mano | 2 | 7 | 14 | 100 | Capicúa |
+| Americano | 4, por libre | 5 | 8 | 150 | No tiene |
+
+La meta se puede poner en 100, 150 o 200.
+
+**Tranque.** En parejas se comparan solo quien trancó y quien tiene a su derecha. Por libre gana quien menos puntos tenga en toda la mesa. El empate es de quien trancó o, si no está en él, de quien le siga.
+
+**Premios**, de 30 puntos cada uno y opcionales:
 
 - **Capicúa:** la última ficha no es doble y servía para las dos puntas, que tenían números distintos.
-- **Paso corrido:** los otros tres pasan y vuelve a jugar quien puso la ficha. Un tranque no cuenta.
-- **Pase de salida:** la ficha de salida hace pasar a quien sigue, y el compañero de quien salió sí lleva. Vale también con el doble seis obligado.
+- **Paso corrido:** los demás pasan y vuelve a jugar quien puso la ficha. Un tranque no cuenta.
+- **Pase de salida:** en parejas, la ficha de salida hace pasar a quien sigue y el compañero sí lleva. En Pintintín se cobra por cada rival que pasa, y entonces no se suma además el paso corrido.
 
 Un premio no puede ganar la partida: si llevaría a la meta, sale tachado en la hoja y no suma.
 
-Estas reglas cambian de una mesa a otra. Se siguió lo que tienen en común las guías dominicanas de [RDomino](https://rdomino.com/reglas) y [FichaFlow](https://fichaflow.com/learn/guide); los 25 puntos por premio y el tope son decisiones del proyecto.
+**Americano.** Si tras jugar las puntas suman un múltiplo de cinco, se anota esa suma; un doble en la punta cuenta por sus dos caras. El primer doble abre en cruz: con ficha a los dos lados, también se juega por arriba y por abajo. Quien cierra la mano se anota lo que quedó en las demás, menos lo suyo si fue tranque, redondeado a cincos. La mano se juega entera: si varias personas pasan la meta, gana la que más tenga y, si empatan, se juega otra.
 
-**En solitario** la máquina ocupa las otras tres sillas. El récord es la victoria más rápida.
+Las reglas cambian de una mesa a otra. Se siguieron las guías de RDomino ([reglas](https://rdomino.com/reglas), [modos](https://rdomino.com/modos-de-juego)) y [FichaFlow](https://fichaflow.com/learn/guide), y para el americano, [All Fives](https://www.dominoesrules.com/all-fives-dominoes-rules/). Son decisiones del proyecto: el reparto de cinco fichas y la partida de cuatro en el americano, el tranque del Pintintín y que sus premios de salida no se junten con el paso corrido.
 
-**En sala** juegan de 2 a 4 personas. El anfitrión elige las parejas y la máquina ocupa las sillas vacías. Hay 15, 30 o 60 segundos por turno; al agotarse, juega la máquina por esa persona. Si alguien se va, la máquina sigue en su silla y cuenta como abandono. Perder contra la máquina es quedar en segundo lugar.
+**En solitario** la máquina ocupa las demás sillas y se elige su ritmo. El récord de cada modo y meta es la victoria más rápida.
 
-La máquina no hace trampa: decide solo con sus fichas, las de la mesa y los números a los que cada quien pasó.
+**En sala** caben tantas personas como sillas tenga el modo, y la máquina ocupa las vacías. En parejas, el anfitrión elige quién va con quién. Hay 15, 30 o 60 segundos por turno; al agotarse, juega la máquina por esa persona. Si alguien se va, la máquina sigue en su silla y cuenta como abandono. El puesto final se cuenta con toda la mesa, también con la máquina.
+
+La máquina no hace trampa: decide solo con sus fichas, las de la mesa y los números que cada quien demostró no llevar.
+
+**Música.** Cada quien puede poner bachata en su mesa: una lista de clásicos que suena desde el reproductor oficial de YouTube, o canciones de su propio equipo, que no se suben a ningún sitio. En el proyecto no hay archivos de audio.

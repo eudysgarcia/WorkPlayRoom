@@ -1,3 +1,4 @@
+import { RULES } from '@sopa/domino-engine';
 import { DOMINO_TURNS, MAX_PLAYERS, MIN_PLAYERS, SCORE_DURATIONS, SUQUIKA_DURATIONS, TERMINE_DURATIONS, TERMINE_GRACES, TERMINE_ROUNDS } from '@sopa/shared';
 import type { GameMode, RoomConfig, TermineRoomConfig } from '@sopa/shared';
 import { DEFAULT_EXCLUDED, playableLetters } from '@sopa/stop-game-engine';
@@ -47,7 +48,7 @@ function TermineFields({ value, onChange }: { value: TermineRoomConfig; onChange
   );
 }
 
-function GameFields({ value, onChange }: { value: RoomConfig; onChange: (value: RoomConfig) => void }) {
+function GameFields({ value, onChange, minPlayers }: { value: RoomConfig; onChange: (value: RoomConfig) => void; minPlayers: number }) {
   if (value.game === 'termine') return <TermineFields value={value} onChange={onChange} />;
   if (value.game === 'bingo') {
     return (
@@ -68,9 +69,13 @@ function GameFields({ value, onChange }: { value: RoomConfig; onChange: (value: 
   if (value.game === 'domino') {
     return (
       <>
-        <DominoFields goal={value.goal} bonuses={value.bonuses} onGoal={(goal) => onChange({ ...value, goal })} onBonuses={(bonuses) => onChange({ ...value, bonuses })} />
+        <DominoFields
+          mode={value.style} goal={value.goal} bonuses={value.bonuses} people={minPlayers}
+          onMode={(style) => onChange({ ...value, style, goal: RULES[style].goal, maxPlayers: RULES[style].seats })}
+          onGoal={(goal) => onChange({ ...value, goal })} onBonuses={(bonuses) => onChange({ ...value, bonuses })}
+        />
         <Segmented label="Tiempo para jugar" value={value.turnSec} onChange={(turnSec) => onChange({ ...value, turnSec })} options={DOMINO_TURNS.map((n) => ({ value: n, label: `${n} s` }))} />
-        <p className="text-muted text-pretty">De 2 a 4 personas, en dos parejas que eliges en la sala. La máquina ocupa las sillas vacías y juega por quien se quede sin tiempo.</p>
+        <p className="text-muted text-pretty">{value.style === 'parejas' ? 'De 2 a 4 personas, en dos parejas que eliges en la sala.' : RULES[value.style].seats === 2 ? 'Dos personas, una contra otra.' : `De 2 a ${RULES[value.style].seats} personas, cada quien por su cuenta.`} La máquina ocupa las sillas vacías y juega por quien se quede sin tiempo.</p>
       </>
     );
   }
@@ -99,7 +104,7 @@ function GameFields({ value, onChange }: { value: RoomConfig; onChange: (value: 
 export function RoomConfigFields({ value, onChange, minPlayers = MIN_PLAYERS }: { value: RoomConfig; onChange: (value: RoomConfig) => void; minPlayers?: number }) {
   return (
     <div className="grid gap-6">
-      <GameFields value={value} onChange={onChange} />
+      <GameFields value={value} onChange={onChange} minPlayers={minPlayers} />
       {value.game !== 'domino' && <Stepper label="Máximo de jugadores" value={value.maxPlayers} min={Math.max(MIN_PLAYERS, minPlayers)} max={MAX_PLAYERS} onChange={(maxPlayers) => onChange({ ...value, maxPlayers })} />}
     </div>
   );

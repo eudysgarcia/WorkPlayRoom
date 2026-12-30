@@ -83,7 +83,7 @@ export function Lobby({ room }: { room: RoomView }) {
               {matchMedia('(pointer: coarse)').matches ? <Share2 className="size-5" aria-hidden /> : <Copy className="size-5" aria-hidden />} Invitar con enlace
             </Button>
           </section>
-          {config.game === 'domino' && <Pairs config={config} players={players} onChange={isHost ? (partner) => sendRoom('room:update', { config: { ...config, partner } }) : null} />}
+          {config.game === 'domino' && config.style === 'parejas' && <Pairs config={config} players={players} onChange={isHost ? (partner) => sendRoom('room:update', { config: { ...config, partner } }) : null} />}
           <Card>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-2xl">Partida</h2>
