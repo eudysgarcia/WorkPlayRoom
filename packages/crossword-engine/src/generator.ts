@@ -1,5 +1,6 @@
 import { createRng } from '@sopa/engine/rng';
-import { BANK, BANK_VERSION } from './bank';
+import { BANK_VERSION, HAND_BANK } from './bank';
+import type { Rng } from '@sopa/engine/rng';
 import type { BankEntry } from './bank';
 import { crosswordProblems } from './grid';
 import { CrosswordError } from './types';
@@ -17,12 +18,6 @@ interface Placed {
   row: number;
   col: number;
   direction: CrosswordDirection;
-}
-
-/** Fácil solo usa vocabulario común; difícil prefiere el nivel 2 y completa con el resto. */
-function poolFor(level: CrosswordLevel, theme: CrosswordTheme, size: number): BankEntry[] {
-  const pool = BANK.filter((e) => (theme === 'todos' || e.theme === theme) && e.answer.length >= 3 && e.answer.length <= size);
-  return level === 'facil' ? pool.filter((e) => e.level === 1) : pool;
 }
 
 class Layout {
@@ -83,7 +78,7 @@ class Layout {
   }
 }
 
-function finish(placed: readonly Placed[], id: string, level: CrosswordLevel, theme: CrosswordTheme): CrosswordPuzzle {
+function finish(placed: readonly Placed[], id: string, level: CrosswordLevel, theme: CrosswordTheme, version: number): CrosswordPuzzle {
   const top = Math.min(...placed.map((p) => p.row));
   const left = Math.min(...placed.map((p) => p.col));
   const end = (p: Placed, axis: 'row' | 'col'): number => p[axis] + ((p.direction === 'across') === (axis === 'col') ? p.entry.answer.length : 1);
@@ -104,21 +99,20 @@ function finish(placed: readonly Placed[], id: string, level: CrosswordLevel, th
       answer: p.entry.answer,
       display: p.entry.display,
     }));
-  return { id, version: BANK_VERSION, language: 'es', level, theme, rows, cols, entries };
+  return { id, version, language: 'es', level, theme, rows, cols, entries };
 }
 
 /**
- * Crucigrama determinista: la misma semilla da siempre el mismo. Las palabras y sus pistas salen del banco revisado;
- * solo se calcula su colocación, y nada se entrega sin pasar `crosswordProblems`.
+ * Prueba varios órdenes de palabras y se queda con el que más coloque; `null` si ninguno llega al mínimo.
+ * Nada se entrega sin pasar `crosswordProblems`.
  */
-export function generateCrossword(level: CrosswordLevel, theme: CrosswordTheme, seed: string): CrosswordPuzzle {
+export function arrange(
+  level: CrosswordLevel, theme: CrosswordTheme, seed: string, queueFor: (rng: Rng) => readonly BankEntry[], attempts = ATTEMPTS, version = BANK_VERSION,
+): CrosswordPuzzle | null {
   const { size, words, min } = LEVEL_RULES[level];
-  const pool = poolFor(level, theme, size);
   let best: readonly Placed[] = [];
-  for (let attempt = 0; attempt < ATTEMPTS && best.length < words; attempt++) {
-    const rng = createRng(`crucigrama|${BANK_VERSION}|${level}|${theme}|${seed}|${attempt}`);
-    let queue = rng.shuffle(pool);
-    if (level === 'dificil') queue = [...queue.filter((e) => e.level === 2), ...queue.filter((e) => e.level === 1)];
+  for (let attempt = 0; attempt < attempts && best.length < (attempt < ATTEMPTS ? words : min); attempt++) {
+    const queue = queueFor(createRng(`crucigrama|${version}|${level}|${theme}|${seed}|${attempt}`));
     const first = queue.find((e) => e.answer.length >= 6) ?? queue[0];
     if (!first) break;
     const layout = new Layout(size);
@@ -130,9 +124,22 @@ export function generateCrossword(level: CrosswordLevel, theme: CrosswordTheme, 
     }
     if (layout.placed.length > best.length) best = layout.placed;
   }
-  if (best.length < min) throw new CrosswordError('No se pudo armar un crucigrama con ese tema y dificultad.');
-  const puzzle = finish(best, seed, level, theme);
+  if (best.length < min) return null;
+  const puzzle = finish(best, seed, level, theme, version);
   const problems = crosswordProblems(puzzle);
   if (problems.length > 0) throw new CrosswordError(problems.join('; '));
+  return puzzle;
+}
+
+export const noPuzzle = (): CrosswordError => new CrosswordError('No se pudo armar un crucigrama con ese tema y dificultad.');
+
+/** El tablero que daba la versión 1, para no perder partidas ni retos empezados con ella. */
+export function generateCrosswordV1(level: CrosswordLevel, theme: CrosswordTheme, seed: string): CrosswordPuzzle {
+  const pool = HAND_BANK.filter((e) => (theme === 'todos' || e.theme === theme) && e.answer.length >= 3 && e.answer.length <= LEVEL_RULES[level].size && (level !== 'facil' || e.level === 1));
+  const puzzle = arrange(level, theme, seed, (rng) => {
+    const queue = rng.shuffle(pool);
+    return level === 'dificil' ? [...queue.filter((e) => e.level === 2), ...queue.filter((e) => e.level === 1)] : queue;
+  }, ATTEMPTS, 1);
+  if (!puzzle) throw noPuzzle();
   return puzzle;
 }

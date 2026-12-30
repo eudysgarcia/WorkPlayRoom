@@ -16,7 +16,7 @@ Navegador (GitHub Pages) ──HTTPS──▶ Worker ──RPC──▶ Durable 
 
 **Rutas.** Cada juego vive en `/<juego>` (`/cruzao`, `/termine`), como los anteriores, y no en `/games/<juego>`: así siguen valiendo los enlaces ya compartidos.
 
-**Crucigramas.** Palabras y pistas salen de un banco escrito a mano (`bank.ts`); solo se calcula la colocación, y `crosswordProblems` comprueba cada tablero antes de usarlo: numeración, cruces y que no se forme ninguna palabra sin pista. El servidor envía pistas y casillas; las respuestas, solo cuando cada persona las acierta.
+**Crucigramas.** Palabras y pistas salen de un banco escrito a mano (`bank.ts`) y otro generado de fuentes abiertas (`open-bank.ts`, 1,7 MB; el navegador lo descarga aparte, unos 600 kB comprimidos, al ir a jugar). No se llegó a un millón de pistas porque no existen tantas buenas: habría que rellenar con palabras sin uso o conjugaciones. `clueKey` recuerda las ya vistas. La partida individual guarda su tablero entero, y `generateCrosswordV1` conserva los de la versión anterior; solo se calcula la colocación, y `crosswordProblems` comprueba cada tablero antes de usarlo: numeración, cruces y que no se forme ninguna palabra sin pista. El servidor envía pistas y casillas; las respuestas, solo cuando cada persona las acierta.
 
 **Rondas de Termine.** `stop-match.ts` lleva las fases (letra, escritura, cierre, revisión y puntos) dentro de `Room`, con la misma alarma que el resto. Los borradores llegan al servidor mientras se escribe, así que perder la conexión no pierde la hoja. Las respuestas ajenas solo se envían con la ronda cerrada.
 

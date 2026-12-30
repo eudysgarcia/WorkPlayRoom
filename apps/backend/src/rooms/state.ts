@@ -106,6 +106,8 @@ export interface RoomState {
   emptySince: number | null;
   closesAt: number | null;
   music: RoomMusic | null;
+  /** Pistas de Cruzao que ya salieron en esta sala, de la más antigua a la más reciente. */
+  seenClues: string[];
 }
 
 export type GameBoard = Board | SudokuBoard | CrosswordPuzzle | BingoCard;
@@ -124,6 +126,7 @@ export const progressOf = (p: PlayerState): number => p.found.length + p.placed.
 export function upgradeState(state: RoomState): RoomState {
   state.config = roomConfigSchema.parse(state.config);
   state.music ??= null;
+  state.seenClues ??= [];
   for (const p of state.players) {
     p.placed ??= [];
     p.missed ??= [];

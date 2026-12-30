@@ -1,11 +1,12 @@
 import { cellMap, cellsOf } from '@sopa/crossword-engine';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '../../components/ui';
 import { useNow } from '../../hooks/useNow';
 import { formatClock } from '../../services/format';
 import { playSound } from '../../services/sound';
 import { useDraft, useDrafts, withCell } from '../../stores/drafts';
 import type { Cells } from '../../stores/drafts';
+import { useSeenClues } from '../../stores/seenClues';
 import { OnlineDaily } from '../daily/OnlineDaily';
 import type { DailyRun } from '../daily/OnlineDaily';
 import { Stat } from '../gameplay/GameLayout';
@@ -28,6 +29,7 @@ function DailyBoard({ run }: { run: DailyRun<'cruzao'> }) {
   const now = useNow(250);
   const [result, setResult] = useState<'wrong' | 'failed' | null>(null);
   const size = cellMap(puzzle).size;
+  useEffect(() => useSeenClues.getState().add(puzzle), [puzzle]);
 
   const send = async (cells: Cells): Promise<void> => {
     const accepted = await run.submit(puzzle.entries.map((e) => cellsOf(puzzle, e).map((c) => cells[c] ?? '').join('')));

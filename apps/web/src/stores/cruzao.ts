@@ -1,4 +1,4 @@
-import { cellsOf, CROSSWORD_THEMES, generateCrossword, scoreCrossword, solutionOf } from '@sopa/crossword-engine';
+import { cellsOf, CROSSWORD_THEMES, generateCrosswordV1, scoreCrossword, solutionOf } from '@sopa/crossword-engine';
 import type { CrosswordEntry, CrosswordHelp, CrosswordLevel, CrosswordPuzzle, CrosswordScoreLine, CrosswordTheme } from '@sopa/crossword-engine';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -9,6 +9,7 @@ import { elapsedOf, hasStarted, newClock, paused, resumed } from './clock';
 import type { PlayClock } from './clock';
 import { withCell } from './drafts';
 import type { Cells } from './drafts';
+import { useSeenClues } from './seenClues';
 import { isBetter, useCruzaoStats } from './stats';
 import type { SoloResult } from './stats';
 
@@ -18,6 +19,8 @@ interface CruzaoGame extends PlayClock {
   id: string;
   level: CrosswordLevel;
   theme: CrosswordTheme;
+  /** Se guarda entero: el banco puede cambiar entre una visita y otra. */
+  puzzle: CrosswordPuzzle;
   letters: Cells;
   /** Puestas por una ayuda: correctas y fijas. */
   revealed: number[];
@@ -48,7 +51,7 @@ export interface CruzaoOutcome {
 interface CruzaoState {
   game: CruzaoGame | null;
   outcome: CruzaoOutcome | null;
-  start: (level: CrosswordLevel, theme: CrosswordTheme, limitMs: number | null) => void;
+  start: (level: CrosswordLevel, theme: CrosswordTheme, limitMs: number | null) => Promise<void>;
   resume: () => void;
   pause: () => void;
   /** Escribe en una casilla; `null` la borra. */
@@ -63,14 +66,15 @@ interface CruzaoState {
 }
 
 let cache: { key: string; puzzle: CrosswordPuzzle; solution: ReadonlyMap<number, string> } | null = null;
-/** Determinista: basta guardar el identificador para reconstruir el tablero al recargar. */
-export function crosswordOf({ id, level, theme }: Pick<CruzaoGame, 'id' | 'level' | 'theme'>): { puzzle: CrosswordPuzzle; solution: ReadonlyMap<number, string> } {
+export function crosswordOf({ id, puzzle }: Pick<CruzaoGame, 'id' | 'puzzle'>): { puzzle: CrosswordPuzzle; solution: ReadonlyMap<number, string> } {
   if (cache?.key !== id) {
-    const puzzle = generateCrossword(level, theme, id);
     cache = { key: id, puzzle, solution: solutionOf(puzzle) };
   }
   return cache;
 }
+
+/** El banco pesa: se descarga aparte, y una sola vez. */
+export const loadBank = () => import('@sopa/crossword-engine/bank');
 
 export const themeName = (theme: string): string => CROSSWORD_THEMES.find((t) => t.id === theme)?.label ?? 'Todos los temas';
 
@@ -96,10 +100,12 @@ export const useCruzao = create<CruzaoState>()(
       return {
         game: null,
         outcome: null,
-        start: (level, theme, limitMs) => {
+        start: async (level, theme, limitMs) => {
+          const { generateCrossword } = await loadBank();
           const id = randomId();
-          crosswordOf({ id, level, theme });
-          set({ outcome: null, game: { id, level, theme, ...newClock(limitMs), letters: {}, revealed: [], given: [], flagged: [], helps: [], past: [] } });
+          const puzzle = generateCrossword(level, theme, id, useSeenClues.getState().keys);
+          useSeenClues.getState().add(puzzle);
+          set({ outcome: null, game: { id, level, theme, puzzle, ...newClock(limitMs), letters: {}, revealed: [], given: [], flagged: [], helps: [], past: [] } });
         },
         resume: () => set(({ game }) => ({ game: game && resumed(game) })),
         pause: () => set(({ game }) => ({ game: game && paused(game) })),
@@ -190,6 +196,14 @@ export const useCruzao = create<CruzaoState>()(
         },
       };
     },
-    { name: 'cruzao:solitario', version: 1 },
+    {
+      name: 'cruzao:solitario',
+      version: 2,
+      migrate: (saved) => {
+        const { game, outcome } = saved as Pick<CruzaoState, 'game' | 'outcome'>;
+        // La versión 1 no guardaba el tablero: salía del banco de entonces.
+        return { game: game && { ...game, puzzle: generateCrosswordV1(game.level, game.theme, game.id) }, outcome };
+      },
+    },
   ),
 );

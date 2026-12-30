@@ -1,4 +1,4 @@
-import { CrosswordError, publicView, wordScore } from '@sopa/crossword-engine';
+import { clueKey, CrosswordError, publicView, wordScore } from '@sopa/crossword-engine';
 import { checkSelection, EngineError, wordPoints } from '@sopa/engine';
 import { inPlace } from '@sopa/fifteen-engine';
 import {
@@ -34,6 +34,8 @@ export const MUSIC_LEAD_MS = 3000;
 /** Los sudokus y crucigramas se resuelven más despacio que una sopa de letras. */
 const RACE_FACTOR: Readonly<Record<GameId, number>> = { 'sopa-boba': 1, suquika: 3, cruzao: 2, termine: 1, bingo: 1, quince: 2, domino: 1 };
 /** Los tableros grandes de Quince piden cientos o miles de movimientos. */
+/** Las de unas veinte partidas seguidas en la misma sala. */
+const MAX_SEEN_CLUES = 400;
 const raceFactor = (config: RoomConfig): number =>
   config.game !== 'quince' || config.size <= 5 ? RACE_FACTOR[config.game] : config.size <= 7 ? 4 : 6;
 
@@ -64,6 +66,7 @@ export function createRoomState(
     emptySince: now,
     closesAt: null,
     music: null,
+    seenClues: [],
   };
 }
 
@@ -219,7 +222,10 @@ export class Room {
         count: players.length,
         tolerance: this.settings.fairnessTolerance,
         previousWords: this.state.game?.words ?? [],
+        seenClues: this.state.seenClues,
       });
+      const first = deal.boards[0];
+      if (first && 'entries' in first) this.state.seenClues = [...this.state.seenClues, ...first.entries.map((e) => clueKey(e.clue))].slice(-MAX_SEEN_CLUES);
       this.boards = {};
       players.forEach((p, i) => {
         const board = deal.boards[i];

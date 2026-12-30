@@ -90,3 +90,10 @@ export function crosswordProblems(puzzle: CrosswordPuzzle): string[] {
   for (const e of entries) if (starts.indexOf(e.row * cols + e.col) + 1 !== e.number) problems.push(`${e.answer}: numeración incorrecta`);
   return problems;
 }
+
+/** Identifica una pista en pocas letras, para recordar cuáles ya salieron. */
+export function clueKey(clue: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < clue.length; i++) h = Math.imul(h ^ clue.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36);
+}

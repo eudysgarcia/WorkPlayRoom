@@ -1,5 +1,5 @@
 import { createCard, patternSize } from '@sopa/bingo-engine';
-import { generateCrossword } from '@sopa/crossword-engine';
+import { generateCrossword } from '@sopa/crossword-engine/bank';
 import { generateFairBoards, pickWords } from '@sopa/engine';
 import type { Word } from '@sopa/engine';
 import { tileCount } from '@sopa/fifteen-engine';
@@ -19,16 +19,16 @@ interface Deal {
 /** Reparte un tablero por persona, todos equivalentes. Añadir un juego empieza aquí. */
 export function dealBoards(
   config: RoomConfig,
-  options: { seed: string; count: number; tolerance: number; previousWords: readonly Word[] },
+  options: { seed: string; count: number; tolerance: number; previousWords: readonly Word[]; seenClues: readonly string[] },
 ): Deal {
-  const { seed, count, tolerance, previousWords } = options;
+  const { seed, count, tolerance, previousWords, seenClues } = options;
   if (config.game === 'suquika') {
     // Todos juegan exactamente el mismo sudoku; cada quien, en su propia copia.
     const board = generateSudoku(config.difficulty, seed);
     return { boards: Array.from({ length: count }, () => board), words: [], total: board.rating.empty, spread: 0, usedFallback: false };
   }
   if (config.game === 'cruzao') {
-    const board = generateCrossword(config.difficulty, config.theme, seed);
+    const board = generateCrossword(config.difficulty, config.theme, seed, seenClues);
     return { boards: Array.from({ length: count }, () => board), words: [], total: board.entries.length, spread: 0, usedFallback: false };
   }
   if (config.game === 'bingo') {

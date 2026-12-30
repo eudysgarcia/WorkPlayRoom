@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
 import type { Browser, Page } from '@playwright/test';
-import { BANK } from '@sopa/crossword-engine';
+import { allEntries } from '@sopa/crossword-engine/bank';
 import { exampleFor, STOP_CATEGORIES } from '@sopa/stop-game-engine';
 import { openInvite, saveProfile } from './helpers';
 
+const BANK = allEntries();
 /** Lee las pistas en pantalla y las resuelve con el banco, como haría alguien que se las sabe. */
 async function answers(page: Page): Promise<{ button: number; letters: string }[]> {
   const items = page.getByRole('region', { name: /Horizontales|Verticales/ }).getByRole('button');
@@ -221,4 +222,33 @@ test('reto diario de Termine: se corrige en el servidor', async ({ page }) => {
   await sheet(page, await letterOf(page));
   await page.getByRole('button', { name: '¡Terminé!' }).click();
   await expect(page.getByTestId('daily-mine')).toContainText('600 puntos');
+});
+
+test('Cruzao no repite pistas entre partidas seguidas y recupera las guardadas antes del banco grande', async ({ page }) => {
+  const clues = async (): Promise<string[]> => {
+    const items = page.getByRole('region', { name: /Horizontales|Verticales/ }).getByRole('button');
+    await expect(items.first()).toBeVisible();
+    return (await items.allTextContents()).map((t) => t.replace(/^\d+/, ''));
+  };
+  const seen: string[] = [];
+  for (let i = 0; i < 3; i++) {
+    await page.goto('./#/cruzao/solo');
+    await page.getByRole('button', { name: 'Jugar', exact: true }).click();
+    const now = await clues();
+    expect(now.length).toBeGreaterThanOrEqual(7);
+    expect(now.filter((c) => seen.includes(c))).toEqual([]);
+    seen.push(...now);
+  }
+  // Una partida guardada con la versión 1 solo llevaba su identificador.
+  await page.goto('./#/cruzao');
+  await expect(page.getByRole('link', { name: 'Continuar' })).toBeVisible();
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('cruzao:solitario') ?? '{}') as { state: { game: Record<string, unknown> }; version: number };
+    delete saved.state.game['puzzle'];
+    Object.assign(saved.state.game, { id: 'x', level: 'facil', theme: 'todos', letters: {} });
+    localStorage.setItem('cruzao:solitario', JSON.stringify({ ...saved, version: 1 }));
+  });
+  await page.reload();
+  await page.getByRole('link', { name: 'Continuar' }).click();
+  expect((await clues()).join()).toContain('Ronronea y cae de pie');
 });

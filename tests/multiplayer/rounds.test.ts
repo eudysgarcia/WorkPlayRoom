@@ -1,4 +1,5 @@
-import { dailyCrossword, dailyDay, dailyStop } from '@sopa/shared';
+import { dailyDay, dailyStop } from '@sopa/shared';
+import { dailyCrossword } from '../../apps/backend/src/persistence/daily-crossword';
 import type { DailyRanking, DailyStart, DailySubmit, TermineGameView, TermineRoomConfig } from '@sopa/shared';
 import { exampleFor } from '@sopa/stop-game-engine';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

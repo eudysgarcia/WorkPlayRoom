@@ -91,6 +91,13 @@ Crucigrama en español. Las tildes no se escriben; la Ñ es una letra propia.
 | Media | 11×11 | 11–13 |
 | Difícil | 13×13 | 15–18 |
 
+## Pistas
+
+Casi 30.000: unas 350 escritas a mano, y el resto, definiciones de Wikcionario y datos de Wikidata filtrados (`packages/crossword-engine/tools`). Cada crucigrama sale al azar.
+
+- **En solitario** no vuelve una pista ya vista en ese navegador, tampoco en salas o en el reto diario, mientras queden nuevas que encajen. Con todos los temas son cientos de partidas; con un solo tema, entre unas 15 y unas 40, porque hay menos palabras. Después regresan primero las más antiguas.
+- **En sala** no se repiten las de las últimas partidas de esa sala. El servidor no sabe qué vio cada persona fuera de ella.
+
 ## En solitario
 
 **Individual** se puede dejar y retomar. **Contrarreloj** dura 3, 5 o 10 minutos.

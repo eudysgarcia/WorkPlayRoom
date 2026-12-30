@@ -1,11 +1,12 @@
 import { cellMap, cellsOf } from '@sopa/crossword-engine';
 import type { CruzaoGameView, RoomView } from '@sopa/shared';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { PearlRain } from '../../components/PearlRain';
 import { useNow } from '../../hooks/useNow';
 import { useDraft, useDrafts, withCell } from '../../stores/drafts';
 import type { Cells } from '../../stores/drafts';
 import { sendRoom, useRoom } from '../../stores/room';
+import { useSeenClues } from '../../stores/seenClues';
 import { Reactions } from '../gameplay/Reactions';
 import { Rivals } from '../gameplay/Rivals';
 import { DoneNotice, RoomTop } from '../gameplay/RoomTop';
@@ -17,6 +18,7 @@ export function CruzaoRoomGame({ room, game }: { room: RoomView; game: CruzaoGam
   const now = useNow(250) + clockOffset;
   const { puzzle } = game;
   const map = useMemo(() => cellMap(puzzle), [puzzle]);
+  useEffect(() => useSeenClues.getState().add(puzzle), [puzzle]);
   const solved: Cells = Object.fromEntries(game.solved.flatMap(({ entry, answer }) => {
     const e = puzzle.entries[entry];
     return e ? cellsOf(puzzle, e).map((c, i) => [c, answer[i] ?? ''] as const) : [];

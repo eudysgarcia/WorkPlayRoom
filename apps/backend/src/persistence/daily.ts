@@ -1,7 +1,8 @@
 import { CROSSWORD_SCORING_VERSION, normalizeAnswer, publicView, scoreCrossword } from '@sopa/crossword-engine';
-import { dailyCrossword, dailyDay, dailyStop } from '@sopa/shared';
+import { dailyDay, dailyStop } from '@sopa/shared';
 import type { DailyAttempt, DailyChallenge, DailyGame, DailyRanking, DailyStart, DailySubmit } from '@sopa/shared';
 import { countAnswers, STOP_SCORING_VERSION } from '@sopa/stop-game-engine';
+import { dailyCrossword } from './daily-crossword';
 
 const TOP = 20;
 /** Lo que puede tardar en llegar la hoja enviada justo al acabar el tiempo. */

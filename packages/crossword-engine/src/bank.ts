@@ -7,6 +7,7 @@ export const CROSSWORD_THEMES = [
   { id: 'ciencia', label: 'Ciencia' },
   { id: 'casa', label: 'Casa y oficina' },
   { id: 'cultura', label: 'Cultura' },
+  { id: 'lengua', label: 'Vocabulario' },
 ] as const;
 export type CrosswordThemeId = (typeof CROSSWORD_THEMES)[number]['id'];
 
@@ -22,13 +23,13 @@ export interface BankEntry {
 }
 
 /** Aumenta al cambiar palabras, pistas o la forma de colocarlas: los tableros ya no serían los mismos. */
-export const BANK_VERSION = 1;
+export const BANK_VERSION = 2;
 
 /**
  * Banco propio, escrito y revisado a mano para WorkPlayRoom. Una entrada por línea: `palabra: pista`.
- * El asterisco marca el nivel 2.
+ * El asterisco marca el nivel 2. El banco completo, en `full-bank.ts`, le suma `open-bank.ts`.
  */
-const SOURCE: Readonly<Record<CrosswordThemeId, string>> = {
+const SOURCE: Readonly<Record<Exclude<CrosswordThemeId, 'lengua'>, string>> = {
   animales: `
 gato: Ronronea y cae de pie
 perro: El mejor amigo del hombre
@@ -388,13 +389,9 @@ merengue: Ritmo dominicano, y también dulce
 *museo: El Prado o el Louvre`,
 };
 
-function parse(theme: CrosswordThemeId): BankEntry[] {
-  return SOURCE[theme].trim().split('\n').map((line) => {
-    const level = line.startsWith('*') ? 2 : 1;
-    const at = line.indexOf(':');
-    const display = line.slice(level - 1, at);
-    return { display, answer: normalizeWord(display), clue: line.slice(at + 2), theme, level };
-  });
-}
-
-export const BANK: readonly BankEntry[] = CROSSWORD_THEMES.flatMap(({ id }) => parse(id));
+export const HAND_BANK: readonly BankEntry[] = CROSSWORD_THEMES.flatMap(({ id }) => (id === 'lengua' ? [] : SOURCE[id].trim().split('\n').map((line) => {
+  const level = line.startsWith('*') ? 2 : 1;
+  const at = line.indexOf(':');
+  const display = line.slice(level - 1, at);
+  return { display, answer: normalizeWord(display), clue: line.slice(at + 2), theme: id, level };
+})));

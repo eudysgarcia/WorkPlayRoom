@@ -2,7 +2,7 @@ import { CROSSWORD_HELP_COST, CROSSWORD_LEVELS, CROSSWORD_THEMES } from '@sopa/c
 import type { CrosswordLevel, CrosswordTheme } from '@sopa/crossword-engine';
 import { SCORE_DURATIONS } from '@sopa/shared';
 import { ChevronDown, Eraser, Flag, Lightbulb, Share2, Undo2 } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { Button, Card, INPUT, LinkButton, Modal, Segmented } from '../../components/ui';
 import { useNow } from '../../hooks/useNow';
@@ -11,7 +11,7 @@ import { LEVEL_LABELS } from '../../services/labels';
 import { shareText } from '../../services/share';
 import { playSound } from '../../services/sound';
 import { elapsedOf, usePlayClock } from '../../stores/clock';
-import { crosswordOf, themeName, useCruzao } from '../../stores/cruzao';
+import { crosswordOf, loadBank, themeName, useCruzao } from '../../stores/cruzao';
 import type { CruzaoEnding } from '../../stores/cruzao';
 import { recordText } from '../../stores/stats';
 import { toast } from '../../stores/toasts';
@@ -50,9 +50,31 @@ export function CruzaoFields({ level, theme, onLevel, onTheme }: { level: Crossw
   );
 }
 
-export function CruzaoSetupPage() {
+/** Arma un crucigrama nuevo y entra en él. La primera vez hay que descargar el banco de pistas. */
+function useNewGame(): { busy: boolean; play: (level: CrosswordLevel, theme: CrosswordTheme, limitMs: number | null) => Promise<void> } {
   const navigate = useNavigate();
-  const { game, start } = useCruzao();
+  const start = useCruzao((s) => s.start);
+  const [busy, setBusy] = useState(false);
+  // Se adelanta la descarga; si falla, se reintenta al jugar.
+  useEffect(() => void loadBank().catch(() => undefined), []);
+  return {
+    busy,
+    play: async (level, theme, limitMs) => {
+      setBusy(true);
+      try {
+        await start(level, theme, limitMs);
+        void navigate(PLAY);
+      } catch {
+        toast('No se pudieron cargar las pistas. Revisa tu conexión y prueba otra vez.', 'bad');
+        setBusy(false);
+      }
+    },
+  };
+}
+
+export function CruzaoSetupPage() {
+  const game = useCruzao((s) => s.game);
+  const { busy, play } = useNewGame();
   const [kind, setKind] = useState<'classic' | 'timed'>('classic');
   const [limit, setLimit] = useState<number>(SCORE_DURATIONS[1]);
   const [level, setLevel] = useState<CrosswordLevel>('facil');
@@ -74,8 +96,11 @@ export function CruzaoSetupPage() {
         {kind === 'timed' && <Segmented label="Tiempo" value={limit} onChange={setLimit} options={SCORE_DURATIONS.map((s) => ({ value: s as number, label: `${s / 60} min` }))} />}
         <CruzaoFields level={level} theme={theme} onLevel={setLevel} onTheme={setTheme} />
         <p className="border-t-2 border-line pt-4 text-pretty">Las tildes dan igual, la Ñ no. Hay ayudas si te atascas, pero restan puntos.</p>
+        <p className="text-sm text-muted text-pretty">
+          Casi 30.000 pistas. Las que ya te salieron no vuelven mientras queden nuevas que encajen. Las de vocabulario vienen de <a className="underline" href="https://es.wiktionary.org" target="_blank" rel="noreferrer">Wikcionario</a> (<a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>), recortadas, y muchas de cultura y lugares, de <a className="underline" href="https://www.wikidata.org" target="_blank" rel="noreferrer">Wikidata</a>.
+        </p>
       </Card>
-      <Button size="lg" onClick={() => { start(level, theme, kind === 'timed' ? limit * 1000 : null); void navigate(PLAY); }}>Jugar</Button>
+      <Button size="lg" busy={busy} onClick={() => void play(level, theme, kind === 'timed' ? limit * 1000 : null)}>Jugar</Button>
     </div>
   );
 }
@@ -166,8 +191,8 @@ export function CruzaoGamePage() {
 }
 
 export function CruzaoResultPage() {
-  const navigate = useNavigate();
-  const { outcome, game, start } = useCruzao();
+  const { outcome, game } = useCruzao();
+  const { busy, play } = useNewGame();
   if (!outcome) return <Navigate to={game ? PLAY : '/cruzao/solo'} replace />;
   const { result, ending, helps, lines, missing, isRecord, previousBest, level, theme, limitMs } = outcome;
 
@@ -184,7 +209,7 @@ export function CruzaoResultPage() {
       lines={lines} score={result.score} record={recordText(result, isRecord, previousBest)}
       actions={
         <>
-          <Button onClick={() => { start(level, theme, limitMs); void navigate(PLAY); }}>Jugar otra vez</Button>
+          <Button busy={busy} onClick={() => void play(level, theme, limitMs)}>Jugar otra vez</Button>
           <Button tone="mango" onClick={() => void share()}><Share2 className="size-5" aria-hidden /> Compartir</Button>
           <LinkButton to="/cruzao" tone="plain">Volver a Cruzao</LinkButton>
         </>
