@@ -36,6 +36,8 @@ export function dealBoards(
   }
   // En Quince el tablero cambia con cada jugada: va en el estado de la partida.
   if (config.game === 'quince') return { boards: [], words: [], total: tileCount(config.size), spread: 0, usedFallback: false };
+  // En Dominó, las fichas se reparten mano a mano y van en el estado de la partida.
+  if (config.game === 'domino') return { boards: [], words: [], total: config.goal, spread: 0, usedFallback: false };
   // Termine no tiene tablero: las letras se sortean aparte.
   if (config.game === 'termine') return { boards: [], words: [], total: config.rounds * config.categories.length, spread: 0, usedFallback: false };
   const levels = levelsFor(config.difficulty);

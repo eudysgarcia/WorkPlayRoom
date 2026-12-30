@@ -181,6 +181,9 @@ importers:
       '@sopa/crossword-engine':
         specifier: workspace:*
         version: link:packages/crossword-engine
+      '@sopa/domino-engine':
+        specifier: workspace:*
+        version: link:packages/domino-engine
       '@sopa/engine':
         specifier: workspace:*
         version: link:packages/engine
@@ -259,6 +262,9 @@ importers:
       '@sopa/crossword-engine':
         specifier: workspace:*
         version: link:../../packages/crossword-engine
+      '@sopa/domino-engine':
+        specifier: workspace:*
+        version: link:../../packages/domino-engine
       '@sopa/engine':
         specifier: workspace:*
         version: link:../../packages/engine
@@ -302,6 +308,9 @@ importers:
       '@sopa/crossword-engine':
         specifier: workspace:*
         version: link:../../packages/crossword-engine
+      '@sopa/domino-engine':
+        specifier: workspace:*
+        version: link:../../packages/domino-engine
       '@sopa/engine':
         specifier: workspace:*
         version: link:../../packages/engine
@@ -381,6 +390,16 @@ importers:
         specifier: 6.0.3
         version: 6.0.3
 
+  packages/domino-engine:
+    dependencies:
+      '@sopa/engine':
+        specifier: workspace:*
+        version: link:../engine
+    devDependencies:
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+
   packages/engine:
     devDependencies:
       typescript:
@@ -405,6 +424,9 @@ importers:
       '@sopa/crossword-engine':
         specifier: workspace:*
         version: link:../crossword-engine
+      '@sopa/domino-engine':
+        specifier: workspace:*
+        version: link:../domino-engine
       '@sopa/engine':
         specifier: workspace:*
         version: link:../engine

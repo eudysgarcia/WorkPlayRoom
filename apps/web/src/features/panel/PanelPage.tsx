@@ -13,6 +13,7 @@ import { HeroCup } from '../home/HeroCup';
 import { JoinForm } from '../multiplayer/JoinPage';
 import { BingoArt } from './BingoArt';
 import { CruzaoArt } from './CruzaoArt';
+import { DominoArt } from './DominoArt';
 import { QuinceArt } from './QuinceArt';
 import { SuquikaArt } from './SuquikaArt';
 import { TermineArt } from './TermineArt';
@@ -24,6 +25,7 @@ const LOOK: Readonly<Record<GameId, { card: string; art: ReactNode }>> = {
   termine: { card: 'bg-matcha/25', art: <TermineArt /> },
   bingo: { card: 'bg-mango/30', art: <BingoArt /> },
   quince: { card: 'bg-surface', art: <QuinceArt className="rotate-3" /> },
+  domino: { card: 'bg-coral/20', art: <DominoArt className="-rotate-3" /> },
 };
 
 const STATUS = { available: 'Disponible', development: 'En desarrollo', soon: 'Próximamente' } as const;

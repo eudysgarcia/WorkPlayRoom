@@ -26,6 +26,8 @@ Navegador (GitHub Pages) ──HTTPS──▶ Worker ──RPC──▶ Durable 
 
 **Jugadas de Quince.** Las fichas se mueven al instante en el navegador y las casillas tocadas viajan en lotes cada 300 ms, para no chocar con el límite de 10 mensajes por segundo. El servidor las repite sobre su tablero (`slide-match.ts`), así que el resultado es suyo. Cada lote dice cuántos toques iban antes: si no cuadra, no se aplica y se devuelve el tablero bueno. Al reconectar, `stores/slides.ts` reenvía solo lo que faltaba. Un número de fichas en su sitio puede bajar: es el único juego en que el avance retrocede.
 
+**Mesa de Dominó.** El servidor guarda las cuatro manos y envía a cada quien solo la suya; las demás se enseñan al acabar cada ronda (`domino-match.ts`). Una alarma marca el paso: juega la máquina, pasa quien no lleva, se reparte la siguiente mano o se juega por quien no llegó a tiempo. El motor es el mismo en el servidor y en la partida individual, y `viewFrom` decide qué ve cada silla. Es el único juego por parejas: en la clasificación solo hay primer y segundo lugar (`rankTeams`).
+
 **Retos diarios con ranking.** El reto sale del día UTC, sin guardarlo. `daily_attempts` admite un intento por invitado, juego y día; la hora de inicio, la corrección y los puntos son del servidor.
 
 **Datos guardados en el navegador.** Cada almacén de `stores` lleva versión. Si cambia su forma, hay que subirla y escribir `migrate`: una partida antigua sin convertir rompe la pantalla en cada recarga.

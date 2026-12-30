@@ -11,6 +11,7 @@ import { useProfile } from '../../stores/profile';
 import { connectRoom, disconnectRoom, useRoom } from '../../stores/room';
 import { BingoRoomGame } from '../bingo/BingoRoomGame';
 import { CruzaoRoomGame } from '../cruzao/CruzaoRoomGame';
+import { DominoRoomGame } from '../domino/DominoRoomGame';
 import { RoomGame } from '../gameplay/RoomGame';
 import { configLine } from '../games';
 import { ProfileForm } from '../guest/ProfileForm';
@@ -95,6 +96,7 @@ function LiveRoom({ code }: { code: string }) {
         : game?.game === 'termine' ? <TermineRoomGame key={game.gameId} room={room} game={game} />
         : game?.game === 'bingo' ? <BingoRoomGame key={game.gameId} room={room} game={game} />
         : game?.game === 'quince' ? <QuinceRoomGame key={game.gameId} room={room} game={game} />
+        : game?.game === 'domino' ? <DominoRoomGame key={game.gameId} game={game} />
         : game ? <RoomGame room={room} game={game} />
         : <Loading label="Repartiendo tableros…" />
       )}

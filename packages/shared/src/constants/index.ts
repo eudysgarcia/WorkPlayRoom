@@ -2,7 +2,7 @@ import { SLIDE_SIZES } from '@sopa/fifteen-engine';
 import type { Direction, ThemeId, WordLevel } from '@sopa/engine';
 
 /** Juegos de WorkPlayRoom. El identificador se guarda en la base de datos y aparece en las rutas. */
-export const GAME_IDS = ['sopa-boba', 'suquika', 'cruzao', 'termine', 'bingo', 'quince'] as const;
+export const GAME_IDS = ['sopa-boba', 'suquika', 'cruzao', 'termine', 'bingo', 'quince', 'domino'] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
 export const PROTOCOL_VERSION = 1;
@@ -69,5 +69,11 @@ export const BINGO_PACES = [4, 6, 9] as const;
 export const SLIDE_BATCH_MAX = 40;
 /** Quince: última casilla del tablero más grande. */
 export const SLIDE_LAST_CELL = Math.max(...SLIDE_SIZES) ** 2 - 1;
+
+/** Dominó: segundos para jugar. Al agotarse, la máquina juega por esa persona. */
+export const DOMINO_TURNS = [15, 30, 60] as const;
+export const DOMINO_SEATS = 4;
+/** Nombres de las sillas que ocupa la máquina. */
+export const DOMINO_BOTS = ['Papo', 'Chichí', 'Mon', 'Cuqui'] as const;
 
 export const DEFAULT_THEME: ThemeId = 'todas';

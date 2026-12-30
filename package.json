@@ -24,6 +24,7 @@
     "@playwright/test": "1.66.1",
     "@sopa/backend": "workspace:*",
     "@sopa/bingo-engine": "workspace:*",
+    "@sopa/domino-engine": "workspace:*",
     "@sopa/fifteen-engine": "workspace:*",
     "@sopa/engine": "workspace:*",
     "@sopa/crossword-engine": "workspace:*",

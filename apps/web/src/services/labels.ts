@@ -1,4 +1,5 @@
 import type { BingoPattern } from '@sopa/bingo-engine';
+import { DOMINO_GOALS } from '@sopa/domino-engine';
 import { SLIDE_SIZES } from '@sopa/fifteen-engine';
 import type { SudokuLevel } from '@sopa/sudoku-engine';
 
@@ -14,3 +15,6 @@ export const PATTERN_LABELS: Readonly<Record<BingoPattern, string>> = { linea: '
 
 /** Quince: así se guarda el tamaño en el historial. */
 export const SIZE_LABELS: Readonly<Record<string, string>> = Object.fromEntries(SLIDE_SIZES.map((n) => [`${n}x${n}`, `${n}×${n}`]));
+
+/** Dominó: el historial distingue a cuánto se jugó. */
+export const GOAL_LABELS: Readonly<Record<string, string>> = Object.fromEntries(DOMINO_GOALS.map((n) => [`a-${n}`, `A ${n} puntos`]));

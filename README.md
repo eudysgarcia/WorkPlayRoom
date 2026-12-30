@@ -10,6 +10,7 @@ Juegos rápidos para la pausa, casi todos también en solitario, y en salas priv
 - **Termine:** una letra, varias categorías y poco tiempo. Quien acaba grita «¡Terminé!» y la sala decide entre todos cuánto vale cada respuesta. También con reto diario.
 - **Bingo:** las mismas 75 bolas para todos y un cartón para cada quien. Solo en sala: gana quien canta primero.
 - **Quince:** el juego del 15. Desliza las fichas hasta ordenarlas, desde 3×3 hasta 10×10. En sala todos parten de la misma mezcla.
+- **Dominó:** el dominicano, en dos parejas y a 100 o 200 puntos, con tranque, capicúa, paso corrido y pase de salida. Contra la máquina o en sala, donde ocupa las sillas vacías.
 
 ## Empezar
 
@@ -42,6 +43,7 @@ No hace falta cuenta de Cloudflare: el backend y su base de datos corren en loca
 | `packages/stop-game-engine` | Motor de Termine: categorías, letras, ejemplos y recuento |
 | `packages/bingo-engine` | Motor de Bingo: cartones, sorteo y figuras |
 | `packages/fifteen-engine` | Motor de Quince: mezclas con solución y deslizamientos |
+| `packages/domino-engine` | Motor de Dominó: reparto, jugadas, tranque, premios y jugador automático |
 | `packages/shared` | Contrato entre web y backend: esquemas, eventos y constantes |
 | `apps/web` | React, Vite y Tailwind. Se publica en GitHub Pages |
 | `apps/backend` | Cloudflare Workers, Durable Objects y D1 |

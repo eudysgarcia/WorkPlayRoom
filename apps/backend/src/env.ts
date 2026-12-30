@@ -17,6 +17,7 @@ export interface Env {
   /** Solo para pruebas: acorta las partidas por puntuación. */
   readonly SCORE_DURATION_OVERRIDE_MS?: string;
   readonly BINGO_BALL_OVERRIDE_MS?: string;
+  readonly DOMINO_PACE_OVERRIDE_MS?: string;
 }
 
 function positive(value: string, name: string): number {
@@ -34,6 +35,7 @@ export function readSettings(env: Env): RoomSettings {
     raceLimitMs: positive(env.RACE_LIMIT_MS, 'RACE_LIMIT_MS'),
     fairnessTolerance: positive(env.FAIRNESS_TOLERANCE, 'FAIRNESS_TOLERANCE'),
     bingoBallOverrideMs: env.BINGO_BALL_OVERRIDE_MS ? positive(env.BINGO_BALL_OVERRIDE_MS, 'BINGO_BALL_OVERRIDE_MS') : null,
+    dominoPaceOverrideMs: env.DOMINO_PACE_OVERRIDE_MS ? positive(env.DOMINO_PACE_OVERRIDE_MS, 'DOMINO_PACE_OVERRIDE_MS') : null,
     scoreDurationOverrideMs: env.SCORE_DURATION_OVERRIDE_MS
       ? positive(env.SCORE_DURATION_OVERRIDE_MS, 'SCORE_DURATION_OVERRIDE_MS')
       : null,

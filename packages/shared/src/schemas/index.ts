@@ -3,12 +3,13 @@ import { CATEGORIES, DIRECTIONS, MAX_BOARD_SIZE, MAX_WORDS, maxWordsForSize, MIN
 import type { CategoryId } from '@sopa/engine';
 import { CROSSWORD_LEVELS, CROSSWORD_THEMES } from '@sopa/crossword-engine';
 import type { CrosswordThemeId } from '@sopa/crossword-engine';
+import { DOMINO_GOALS, PARTNERS } from '@sopa/domino-engine';
 import { SLIDE_SIZES } from '@sopa/fifteen-engine';
 import { ANSWER_MAX, CATEGORY_MAX, LETTERS, MAX_CATEGORIES, MIN_CATEGORIES, normalizeStopAnswer, playableLetters } from '@sopa/stop-game-engine';
 import { SUDOKU_LEVELS } from '@sopa/sudoku-engine';
 import { z } from 'zod';
 import {
-  BINGO_PACES, AVATAR_COUNT, GAME_IDS, MAX_PLAYERS, MIN_PLAYERS, NICKNAME_MAX, REACTIONS, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH,
+  BINGO_PACES, AVATAR_COUNT, DOMINO_SEATS, DOMINO_TURNS, GAME_IDS, MAX_PLAYERS, MIN_PLAYERS, NICKNAME_MAX, REACTIONS, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH,
   ROOM_NAME_MAX, SCORE_DURATIONS, SUQUIKA_DURATIONS, TERMINE_DURATIONS, TERMINE_GRACES, TERMINE_ROUNDS,
 } from '../constants';
 
@@ -129,14 +130,27 @@ export const quinceRoomConfigSchema = z.object({
 });
 export type QuinceRoomConfig = z.infer<typeof quinceRoomConfigSchema>;
 
-export type RoomConfig = SopaRoomConfig | SuquikaRoomConfig | CruzaoRoomConfig | TermineRoomConfig | BingoRoomConfig | QuinceRoomConfig;
+export const dominoRoomConfigSchema = z.object({
+  game: z.literal('domino'),
+  mode: z.literal('race'),
+  goal: z.literal(DOMINO_GOALS),
+  /** Capicúa, paso corrido y pase de salida. */
+  bonuses: z.boolean(),
+  turnSec: z.literal(DOMINO_TURNS),
+  /** Con quién hace pareja la primera persona de la sala, por orden de llegada. */
+  partner: z.literal(PARTNERS),
+  maxPlayers: z.number().int().min(MIN_PLAYERS).max(DOMINO_SEATS),
+});
+export type DominoRoomConfig = z.infer<typeof dominoRoomConfigSchema>;
+
+export type RoomConfig = SopaRoomConfig | SuquikaRoomConfig | CruzaoRoomConfig | TermineRoomConfig | BingoRoomConfig | QuinceRoomConfig | DominoRoomConfig;
 /** Las pestañas abiertas antes de WorkPlayRoom no envían `game`: solo existía Sopa Boba. */
 export function withGame(config: unknown): unknown {
   return typeof config === 'object' && config !== null && !('game' in config) ? { game: 'sopa-boba', ...config } : config;
 }
 export const roomConfigSchema = z.preprocess(
   withGame,
-  z.discriminatedUnion('game', [sopaRoomConfigSchema, suquikaRoomConfigSchema, cruzaoRoomConfigSchema, termineRoomConfigSchema, bingoRoomConfigSchema, quinceRoomConfigSchema]),
+  z.discriminatedUnion('game', [sopaRoomConfigSchema, suquikaRoomConfigSchema, cruzaoRoomConfigSchema, termineRoomConfigSchema, bingoRoomConfigSchema, quinceRoomConfigSchema, dominoRoomConfigSchema]),
 );
 
 export const roomCodeSchema = z

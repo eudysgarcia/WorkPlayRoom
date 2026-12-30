@@ -171,3 +171,30 @@ El juego del 15: fichas numeradas y un hueco. Hay que dejarlas en orden, fila a 
 **En solitario** se juega contra el mejor tiempo propio en cada tamaño. El reloj se detiene al dejar la partida. No hay puntos.
 
 **En sala** todos parten de la misma mezcla y gana quien la ordena primero. Cuando solo falta una persona, la partida acaba y queda última. Si se agota el tiempo (40 minutos hasta 5×5, 80 en 6×6 y 7×7, dos horas desde 8×8), gana quien tenga más fichas en su sitio.
+
+# Dominó
+
+El dominó dominicano: doble seis, cuatro sillas en dos parejas, siete fichas por persona y sin pozo. Los compañeros se sientan de frente y se juega hacia la derecha.
+
+1. La primera mano la abre quien tenga el doble seis, con esa ficha. Las demás las abre, con la que quiera, quien ganó la anterior.
+2. Quien lleva una ficha que encaje tiene que jugar. Quien no lleva, pasa; el juego lo hace solo.
+3. La mano acaba cuando alguien se queda sin fichas (**dominó**) o cuando nadie puede jugar (**tranque**).
+4. En un tranque se comparan solo quien trancó y quien tiene a su derecha: gana quien lleve menos puntos. El empate es de quien trancó.
+5. La pareja ganadora se anota todo lo que quedó en las cuatro manos, también lo de su compañero.
+6. Gana la pareja que llega a 200 (o a 100).
+
+**Premios**, de 25 puntos cada uno y opcionales:
+
+- **Capicúa:** la última ficha no es doble y servía para las dos puntas, que tenían números distintos.
+- **Paso corrido:** los otros tres pasan y vuelve a jugar quien puso la ficha. Un tranque no cuenta.
+- **Pase de salida:** la ficha de salida hace pasar a quien sigue, y el compañero de quien salió sí lleva. Vale también con el doble seis obligado.
+
+Un premio no puede ganar la partida: si llevaría a la meta, sale tachado en la hoja y no suma.
+
+Estas reglas cambian de una mesa a otra. Se siguió lo que tienen en común las guías dominicanas de [RDomino](https://rdomino.com/reglas) y [FichaFlow](https://fichaflow.com/learn/guide); los 25 puntos por premio y el tope son decisiones del proyecto.
+
+**En solitario** la máquina ocupa las otras tres sillas. El récord es la victoria más rápida.
+
+**En sala** juegan de 2 a 4 personas. El anfitrión elige las parejas y la máquina ocupa las sillas vacías. Hay 15, 30 o 60 segundos por turno; al agotarse, juega la máquina por esa persona. Si alguien se va, la máquina sigue en su silla y cuenta como abandono. Perder contra la máquina es quedar en segundo lugar.
+
+La máquina no hace trampa: decide solo con sus fichas, las de la mesa y los números a los que cada quien pasó.

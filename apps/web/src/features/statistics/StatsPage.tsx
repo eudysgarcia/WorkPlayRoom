@@ -38,14 +38,14 @@ function Rows({ title, rows }: { title: string; rows: readonly { id: string; mai
   );
 }
 
-const UNIT_TITLES: Readonly<Record<SoloGameId, string>> = { 'sopa-boba': 'Palabras', suquika: 'Casillas', cruzao: 'Palabras', termine: 'Respuestas', quince: 'Fichas en su sitio' };
+const UNIT_TITLES: Readonly<Record<SoloGameId, string>> = { 'sopa-boba': 'Palabras', suquika: 'Casillas', cruzao: 'Palabras', termine: 'Respuestas', quince: 'Fichas en su sitio', domino: 'Puntos' };
 
 function SoloStats({ game }: { game: SoloGameId }) {
   const { games, completed, words, records, history } = STATS[game]();
   if (games === 0) return <Empty text="Cuando termines una partida en solitario, aquí verás tus récords." to={`/${game}/solo`} action="Jugar solo" />;
   return (
     <>
-      <Figures items={[['Partidas', games], ['Completadas', completed], [UNIT_TITLES[game], words]]} />
+      <Figures items={[['Partidas', games], [game === 'domino' ? 'Ganadas' : 'Completadas', completed], [UNIT_TITLES[game], words]]} />
       {Object.keys(records).length > 0 && (
         <Rows title="Récords" rows={Object.values(records).map((r) => ({ id: r.recordKey, main: r.label, sub: formatDate(r.finishedAt), value: r.kind === 'timed' ? `${r.score} puntos` : formatDuration(r.elapsedMs) }))} />
       )}
@@ -71,19 +71,19 @@ function RoomStats({ token, game }: { token: string; game: GameId }) {
     return <Card className="grid justify-items-start gap-4"><p role="alert">{state.error}</p><Button onClick={() => { setState(null); setAttempt((n) => n + 1); }}>Reintentar</Button></Card>;
   }
   const { stats } = state;
-  const isRaceOnly = game === 'bingo' || game === 'quince';
+  const isRaceOnly = game === 'bingo' || game === 'quince' || game === 'domino';
   if (stats.games === 0) return <Empty text="Todavía no has terminado ninguna partida en sala." to={`/crear/${game}`} action="Crear una sala" />;
   return (
     <>
       <Figures items={[
         ['Partidas', stats.games], ['Victorias', stats.wins], ['Derrotas', stats.losses],
-        ...(game === 'termine' ? [] : [[game === 'bingo' ? 'Bingo más rápido' : 'Mejor carrera', stats.bestRaceMs === null ? '—' : formatDuration(stats.bestRaceMs)] as const]), ...(isRaceOnly ? [] : [['Mejor puntuación', stats.bestScore ?? '—'] as const]),
+        ...(game === 'termine' ? [] : [[game === 'bingo' ? 'Bingo más rápido' : game === 'domino' ? 'Victoria más rápida' : 'Mejor carrera', stats.bestRaceMs === null ? '—' : formatDuration(stats.bestRaceMs)] as const]), ...(isRaceOnly ? [] : [['Mejor puntuación', stats.bestScore ?? '—'] as const]),
       ]} />
       <Rows title="Últimas partidas" rows={stats.history.map((h) => ({
         id: h.gameId,
         main: isRaceOnly ? difficultyLabel(h.difficulty) : `${h.mode === 'race' ? 'Carrera' : 'Puntuación'} · ${difficultyLabel(h.difficulty)}`,
         sub: `${formatDate(h.finishedAt)} · ${h.wordsFound} de ${countUnits(game, h.wordsTotal)}${h.mode === 'score' ? ` · ${h.score} puntos` : ''}`,
-        value: h.abandoned ? 'Abandono' : `${h.position}.º de ${h.players}`,
+        value: h.abandoned ? 'Abandono' : game === 'domino' ? (h.position === 1 ? 'Ganada' : 'Perdida') : `${h.position}.º de ${h.players}`,
       }))} />
     </>
   );

@@ -32,6 +32,7 @@ export const clientEventSchema = z.discriminatedUnion('type', [
   event('bingo:claim', empty),
   /** Casillas tocadas, en orden. `from`: cuántas había tocado antes. */
   event('quince:move', z.object({ from: z.number().int().min(0).max(1_000_000), cells: z.array(z.number().int().min(0).max(SLIDE_LAST_CELL)).min(1).max(SLIDE_BATCH_MAX) })),
+  event('domino:play', z.object({ tile: z.number().int().min(0).max(27), end: z.enum(['left', 'right']) })),
   event('reaction:send', z.object({ emoji: reactionSchema })),
 ]);
 export type ClientEvent = z.infer<typeof clientEventSchema>;
@@ -83,7 +84,7 @@ export interface ServerEventMap {
   };
   /** Respuesta a `game:word`. `ignored`: ya estaba resuelta, no encaja o la partida acabó. */
   'game:word-checked': { entry: number; letters: string; outcome: 'correct' | 'wrong' | 'ignored'; score: number };
-  /** Termine y Bingo: la partida vista por esta persona, cada vez que cambia algo que debe ver. Quince: solo si sus toques no cuadran con el servidor. */
+  /** Termine, Bingo y Dominó: la partida vista por esta persona, cada vez que cambia algo que debe ver. Quince: solo si sus toques no cuadran con el servidor. */
   'game:view': { game: PlayerGameView; serverNow: number };
   'game:progress': { players: ProgressRow[] };
   'game:player-finished': { playerId: string; elapsedMs: number; position: number };

@@ -2,6 +2,10 @@ import type { GameMode, ResultRow } from '@sopa/shared';
 import { progressOf } from './state';
 import type { PlayerState } from './state';
 
+/** Dominó: solo hay dos puestos. Perder contra la máquina no es quedar en primer lugar. */
+export const rankTeams = (rows: readonly ResultRow[]): ResultRow[] =>
+  rows.map((r) => ({ ...r, position: r.completed && !r.abandoned ? 1 : 2 }));
+
 /**
  * Clasificación final.
  *  - Carrera: primero quien completa, por tiempo; después, por aciertos y rapidez.

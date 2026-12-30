@@ -14,6 +14,7 @@ const MEDALS = ['🥇', '🥈', '🥉'] as const;
 
 function detail(row: ResultRow, mode: GameResults['mode'], game: GameId): string {
   if (row.abandoned) return `Abandonó con ${countUnits(game, row.found)}`;
+  if (game === 'domino') return row.completed ? 'Pareja ganadora' : 'Pareja perdedora';
   const progress = `${row.found} de ${countUnits(game, row.total)}`;
   if (row.out) return `Se quedó sin vidas con ${countUnits(game, row.found)}`;
   if (mode === 'race') return row.completed ? (game === 'bingo' ? 'Cantó bingo' : 'Tablero completo') : progress;
@@ -22,6 +23,12 @@ function detail(row: ResultRow, mode: GameResults['mode'], game: GameId): string
 
 function headline(results: GameResults, you: string | null, game: GameId): string {
   if (game === 'bingo' && results.reason === 'time') return 'Nadie cantó bingo';
+  if (game === 'domino' && results.reason === 'completed') {
+    const pair = results.rows.filter((r) => r.completed);
+    if (pair.some((r) => r.playerId === you)) return '¡Ganaste!';
+    const names = pair.map((r) => r.nickname).join(' y ');
+    return names ? `${pair.length > 1 ? 'Ganaron' : 'Ganó'} ${names}` : 'Ganó la máquina';
+  }
   const winners = results.rows.filter((r) => r.position === 1 && !r.abandoned && !(r.out && results.mode === 'race'));
   const [first] = winners;
   if (!first) return 'Nadie terminó esta vez';
@@ -32,15 +39,17 @@ function headline(results: GameResults, you: string | null, game: GameId): strin
 export function RoomResults({ room, results }: { room: RoomView; results: GameResults }) {
   const you = useRoom((s) => s.you);
   const isHost = room.hostId === you;
+  const isDomino = room.config.game === 'domino';
+  const showPoints = results.mode === 'score' || isDomino;
   const mine = results.rows.find((r) => r.playerId === you);
   const me = room.players.find((p) => p.id === you);
   const voters = room.players.filter((p) => p.wantsRematch && p.id !== you);
   // Con `completed`, quien no terminó ni abandonó es la persona que faltaba cuando se cerró la partida.
-  const missing = room.config.game !== 'bingo' && results.reason === 'completed' && results.rows.some((r) => r.completed) ? results.rows.find((r) => !r.completed && !r.abandoned && !r.out) : undefined;
-  const metric = (r: ResultRow): string => (results.mode === 'score' ? `${r.score}` : r.completed ? formatDuration(r.elapsedMs) : '—');
+  const missing = room.config.game !== 'bingo' && !isDomino && results.reason === 'completed' && results.rows.some((r) => r.completed) ? results.rows.find((r) => !r.completed && !r.abandoned && !r.out) : undefined;
+  const metric = (r: ResultRow): string => (showPoints ? `${r.score}` : r.completed ? formatDuration(r.elapsedMs) : '—');
 
   const share = async (): Promise<void> => {
-    const rows = results.rows.map((r) => `${MEDALS[r.position - 1] ?? `${r.position}.`} ${r.nickname} · ${results.mode === 'score' ? `${r.score} puntos` : r.completed ? formatDuration(r.elapsedMs) : `${r.found}/${r.total}`}`);
+    const rows = results.rows.map((r) => `${MEDALS[r.position - 1] ?? `${r.position}.`} ${r.nickname} · ${showPoints ? `${r.score} puntos` : r.completed ? formatDuration(r.elapsedMs) : `${r.found}/${r.total}`}`);
     const outcome = await shareText(`${GAMES[room.config.game].name} · ${room.name}\n${rows.join('\n')}\n`, location.origin + location.pathname);
     if (outcome === 'copied') toast('Resultado copiado', 'good');
     if (outcome === 'failed') toast('No se pudo copiar', 'bad');
@@ -66,7 +75,7 @@ export function RoomResults({ room, results }: { room: RoomView; results: GameRe
               <p className="truncate text-lg font-medium">{r.nickname}{r.playerId === you && ' (tú)'}</p>
               <p className={r.position === 1 && !r.abandoned ? 'text-night/80' : 'text-muted'}>{detail(r, results.mode, room.config.game)}</p>
             </div>
-            <span className="text-right font-display text-2xl font-extrabold leading-none tabular-nums sm:text-3xl">{metric(r)}{results.mode === 'score' && <span className="block text-sm font-medium">puntos</span>}</span>
+            <span className="text-right font-display text-2xl font-extrabold leading-none tabular-nums sm:text-3xl">{metric(r)}{showPoints && <span className="block text-sm font-medium">puntos</span>}</span>
           </motion.li>
         ))}
       </ol>

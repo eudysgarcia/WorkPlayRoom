@@ -1,4 +1,5 @@
 import type { SlideSize, Tiles } from '@sopa/fifteen-engine';
+import type { TableView } from '@sopa/domino-engine';
 import type { BingoPattern } from '@sopa/bingo-engine';
 import type { CrosswordView } from '@sopa/crossword-engine';
 import type { Cell, Word } from '@sopa/engine';
@@ -179,7 +180,28 @@ export interface QuinceGameView extends GameViewBase {
   moves: number;
 }
 
-export type PlayerGameView = SopaGameView | SuquikaGameView | CruzaoGameView | TermineGameView | BingoGameView | QuinceGameView;
+export interface DominoSeat {
+  /** `null`: la silla es de la máquina desde el principio. */
+  playerId: string | null;
+  nickname: string;
+  avatar: number;
+  /** Juega la máquina: silla vacía o persona que se fue. */
+  bot: boolean;
+}
+
+/** La mesa vista desde la silla propia. Las fichas ajenas solo se envían al terminar la mano. */
+export interface DominoGameView extends GameViewBase {
+  game: 'domino';
+  table: TableView;
+  /** Por asiento. */
+  seats: DominoSeat[];
+  /** Hasta cuándo puede pensar quien juega. `null` si no hay que decidir nada. */
+  turnEndsAt: number | null;
+  /** Cuándo se reparte la siguiente mano o se cierra la partida. */
+  nextHandAt: number | null;
+}
+
+export type PlayerGameView = SopaGameView | SuquikaGameView | CruzaoGameView | TermineGameView | BingoGameView | QuinceGameView | DominoGameView;
 
 export interface RoomPreview {
   code: string;

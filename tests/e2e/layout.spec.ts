@@ -3,7 +3,7 @@ import { openInvite, saveProfile } from './helpers';
 
 const ROUTES = [
   '', 'perfil', 'ajustes', 'sopa-boba', 'sopa-boba/solo', 'sopa-boba/diario', 'suquika', 'suquika/solo', 'suquika/solo/jugar', 'crear',
-  'crear/suquika', 'cruzao', 'cruzao/solo', 'cruzao/solo/jugar', 'cruzao/diario', 'crear/cruzao', 'termine', 'termine/solo', 'termine/solo/jugar', 'termine/diario', 'crear/termine', 'bingo', 'crear/bingo', 'estadisticas/bingo', 'quince', 'quince/solo', 'quince/solo/jugar', 'crear/quince', 'estadisticas/quince', 'unirse', 'estadisticas', 'estadisticas/suquika', 'no-existe',
+  'crear/suquika', 'cruzao', 'cruzao/solo', 'cruzao/solo/jugar', 'cruzao/diario', 'crear/cruzao', 'termine', 'termine/solo', 'termine/solo/jugar', 'termine/diario', 'crear/termine', 'bingo', 'crear/bingo', 'estadisticas/bingo', 'quince', 'quince/solo', 'quince/solo/jugar', 'crear/quince', 'estadisticas/quince', 'domino', 'domino/solo', 'crear/domino', 'estadisticas/domino', 'unirse', 'estadisticas', 'estadisticas/suquika', 'no-existe',
 ];
 
 test('ninguna pantalla se desborda a lo ancho', async ({ page }) => {
@@ -97,4 +97,19 @@ test('el tablero de Quince cabe entero en pantalla y es cuadrado', async ({ page
     expect(box.y + box.height).toBeLessThanOrEqual(view.height);
     expect(tile.width).toBeGreaterThanOrEqual(minTile);
   }
+});
+
+test('la mesa de Dominó, los rivales y las fichas propias caben en pantalla', async ({ page }) => {
+  await page.goto('./#/domino/solo');
+  await page.getByRole('button', { name: 'Jugar', exact: true }).click();
+  const hand = page.getByRole('group', { name: 'Tus fichas' });
+  await expect(hand).toBeVisible();
+  const [box, felt, tile] = [await hand.boundingBox(), await page.getByTestId('felt').boundingBox(), await hand.getByRole('button').first().boundingBox()];
+  const view = page.viewportSize();
+  if (!box || !felt || !tile || !view) throw new Error();
+  expect(box.y + box.height).toBeLessThanOrEqual(view.height);
+  expect(felt.x + felt.width).toBeLessThanOrEqual(view.width);
+  expect(tile.width).toBeGreaterThanOrEqual(40);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
 });

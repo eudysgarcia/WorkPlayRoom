@@ -1,4 +1,5 @@
 import type { BingoCard } from '@sopa/bingo-engine';
+import type { Match } from '@sopa/domino-engine';
 import type { CrosswordPuzzle } from '@sopa/crossword-engine';
 import type { Board, Word } from '@sopa/engine';
 import type { SlideRun } from '@sopa/fifteen-engine';
@@ -23,7 +24,7 @@ export interface PlayerState {
   missed: PlacedDigit[];
   /** Cruzao: entradas resueltas. */
   solved: number[];
-  /** Termine: respuestas con puntos de las rondas cerradas. Bingo: casillas de la figura. Quince: fichas en su sitio, que también puede bajar. */
+  /** Termine: respuestas con puntos de las rondas cerradas. Bingo: casillas de la figura. Quince: fichas en su sitio, que también puede bajar. Dominó: puntos de la pareja. */
   valid: number;
   score: number;
   /** Milisegundos de partida en los que logró su último acierto. */
@@ -61,6 +62,16 @@ export interface BingoState {
   blockedUntil: Record<string, number>;
 }
 
+export interface DominoState {
+  match: Match;
+  /** Con qué se baraja. Solo lo conoce el servidor. */
+  shuffle: string;
+  /** Jugador de cada asiento; `null` es la máquina. */
+  seats: (string | null)[];
+  /** Cuándo toca hacer lo siguiente: jugar la máquina, pasar, repartir o jugar por quien no llegó a tiempo. */
+  dueAt: number;
+}
+
 export interface GameState {
   id: string;
   seed: string;
@@ -73,6 +84,7 @@ export interface GameState {
   bingo: BingoState | null;
   /** Quince: el tablero de cada jugador. */
   slides: Record<string, SlideRun> | null;
+  domino: DominoState | null;
   startedAt: number | null;
   endsAt: number | null;
   fairnessSpread: number;
@@ -120,6 +132,7 @@ export function upgradeState(state: RoomState): RoomState {
     state.game.stop ??= null;
     state.game.bingo ??= null;
     state.game.slides ??= null;
+    state.game.domino ??= null;
   }
   return state;
 }

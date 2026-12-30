@@ -11,9 +11,10 @@ import type {
 import { MAX_MISTAKES, SudokuError } from '@sopa/sudoku-engine';
 import { BingoMatch, newBingoState } from './bingo-match';
 import { dealBoards } from './deal';
-import { rankPlayers } from './ranking';
+import { rankPlayers, rankTeams } from './ranking';
 import type { RoomSettings } from './settings';
 import { moveTiles, newSlides } from './slide-match';
+import { DominoMatch, newDominoState } from './domino-match';
 import { isBingo, isCrossword, isSudoku, progressOf, transition } from './state';
 import type { BoardMap, GameState, PlayerState, RoomState } from './state';
 import { newStopState, StopMatch } from './stop-match';
@@ -27,7 +28,7 @@ export type Effect =
   | { kind: 'destroy'; reason: 'expired' | 'empty' };
 
 /** Los sudokus y crucigramas se resuelven más despacio que una sopa de letras. */
-const RACE_FACTOR: Readonly<Record<GameId, number>> = { 'sopa-boba': 1, suquika: 3, cruzao: 2, termine: 1, bingo: 1, quince: 2 };
+const RACE_FACTOR: Readonly<Record<GameId, number>> = { 'sopa-boba': 1, suquika: 3, cruzao: 2, termine: 1, bingo: 1, quince: 2, domino: 1 };
 /** Los tableros grandes de Quince piden cientos o miles de movimientos. */
 const raceFactor = (config: RoomConfig): number =>
   config.game !== 'quince' || config.size <= 5 ? RACE_FACTOR[config.game] : config.size <= 7 ? 4 : 6;
@@ -230,6 +231,7 @@ export class Room {
         stop: config.game === 'termine' ? newStopState(config, seed) : null,
         bingo: config.game === 'bingo' ? newBingoState(this.randomId()) : null,
         slides: config.game === 'quince' ? newSlides(config, seed, players) : null,
+        domino: null,
         startedAt: null,
         endsAt: null,
         fairnessSpread: deal.spread,
@@ -335,6 +337,24 @@ export class Room {
     if (placed > player.valid) player.lastFoundMs = elapsed;
     player.valid = placed;
     this.afterHit(player, game, elapsed, now);
+  }
+
+  /** Dominó: pone una ficha. Si no vale, esa persona recibe la mesa como está. */
+  playTile(playerId: string, move: ClientPayload<'domino:play'>, now: number): void {
+    this.require(playerId);
+    this.dominoMatch()?.play(playerId, move, now, now - (this.state.game?.startedAt ?? now));
+  }
+
+  private dominoMatch(): DominoMatch | null {
+    const { status, config, game, players } = this.state;
+    if (status !== 'PLAYING' || config.game !== 'domino' || !game?.domino) return null;
+    return new DominoMatch(config, game.domino, players, {
+      paceMs: this.settings.dominoPaceOverrideMs,
+      changed: (now) => this.broadcastGame(now),
+      changedFor: (player, now) => this.sendGame(player, now),
+      scored: () => this.broadcastProgress(),
+      finish: (now) => this.finish('completed', now),
+    });
   }
 
   /** Bingo: marca un número del cartón propio que ya haya salido. */
@@ -450,6 +470,7 @@ export class Room {
     if (state.status === 'PLAYING' && game?.endsAt && now >= game.endsAt) this.finish('time', game.endsAt);
     this.stopMatch()?.tick(now);
     this.bingoMatch()?.tick(now);
+    this.dominoMatch()?.tick(now, now - (game?.startedAt ?? now));
 
     for (const p of [...state.players]) {
       if (p.connected || p.disconnectedAt === null || p.status === 'abandoned') continue;
@@ -476,6 +497,8 @@ export class Room {
     if (stop) times.push(stop.deadline);
     const bingo = this.bingoMatch();
     if (bingo) times.push(bingo.deadline);
+    const domino = this.dominoMatch();
+    if (domino) times.push(domino.deadline);
     for (const p of state.players) {
       if (!p.connected && p.disconnectedAt !== null && p.status !== 'abandoned') {
         times.push(p.disconnectedAt + settings.reconnectGraceMs);
@@ -517,6 +540,7 @@ export class Room {
     const duration =
       config.game === 'termine' ? StopMatch.maxDuration(config)
       : config.game === 'bingo' ? BingoMatch.maxDuration(config)
+      : config.game === 'domino' ? DominoMatch.MAX_DURATION_MS
       : config.mode === 'race'
         ? this.settings.raceLimitMs * raceFactor(config)
         : (this.settings.scoreDurationOverrideMs ?? config.durationSec * 1000);
@@ -526,6 +550,9 @@ export class Room {
     transition(this.state, 'PLAYING');
     this.stopMatch()?.begin(now);
     this.bingoMatch()?.begin(this.state.players, now);
+    // Las sillas se asignan ahora: durante la cuenta atrás alguien pudo irse.
+    if (config.game === 'domino') game.domino = newDominoState(config, this.state.players, this.randomId());
+    this.dominoMatch()?.begin(now);
     this.broadcastRoom();
     for (const player of this.state.players) {
       const view = this.gameView(player);
@@ -547,6 +574,7 @@ export class Room {
       finishedElapsedMs: player.finishedMs,
     };
     if (config.game === 'termine') return game.stop && { ...common, ...new StopMatch(config, game.stop, this.state.players).view(player.id) };
+    if (config.game === 'domino') return game.domino && { ...common, ...new DominoMatch(config, game.domino, this.state.players).view(player.id) };
     if (config.game === 'quince') {
       const run = game.slides?.[player.id];
       return run ? { ...common, game: 'quince', size: config.size, tiles: run.tiles, taps: run.taps, moves: run.moves } : null;
@@ -587,6 +615,7 @@ export class Room {
       this.broadcastProgress();
       this.finishIfDone(now);
       this.stopMatch()?.presenceChanged(now);
+      this.dominoMatch()?.seatChanged(now);
     }
   }
 
@@ -602,6 +631,7 @@ export class Room {
 
   /**
    * Acaba cuando nadie sigue jugando o cuando solo falta una persona y alguien ya completó su tablero.
+   * En Dominó, mientras quede alguien: la máquina ocupa las sillas de quienes se van.
    * En carrera también si los demás agotaron sus errores: quien queda ya ganó.
    */
   private finishIfDone(now: number): void {
@@ -618,7 +648,8 @@ export class Room {
     const { game, config } = state;
     if (!game?.startedAt) return;
     transition(state, 'FINISHED');
-    const rows = rankPlayers(state.players, config.mode, game.total, at - game.startedAt);
+    const ranked = rankPlayers(state.players, config.mode, game.total, at - game.startedAt);
+    const rows = config.game === 'domino' && game.domino?.match.winner != null ? rankTeams(ranked) : ranked;
     state.results = { gameId: game.id, mode: config.mode, reason, rows, finishedAt: at };
     state.closesAt = at + this.settings.finishedTtlMs;
     this.effects.push({ kind: 'save-results' });

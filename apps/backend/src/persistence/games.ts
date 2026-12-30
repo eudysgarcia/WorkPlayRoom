@@ -1,5 +1,6 @@
 import { BINGO_VERSION } from '@sopa/bingo-engine';
 import { BANK_VERSION } from '@sopa/crossword-engine';
+import { DOMINO_VERSION } from '@sopa/domino-engine';
 import { GENERATOR_VERSION } from '@sopa/engine';
 import { FIFTEEN_VERSION } from '@sopa/fifteen-engine';
 import type { FinishReason, GameId, GameMode, HistoryEntry, MultiplayerStats, ResultRow } from '@sopa/shared';
@@ -24,7 +25,7 @@ export interface GameRecord {
 }
 
 const VERSIONS: Readonly<Record<GameId, number>> = {
-  'sopa-boba': GENERATOR_VERSION, suquika: GENERATOR_VERSION, cruzao: BANK_VERSION, termine: STOP_SCORING_VERSION, bingo: BINGO_VERSION, quince: FIFTEEN_VERSION,
+  'sopa-boba': GENERATOR_VERSION, suquika: GENERATOR_VERSION, cruzao: BANK_VERSION, termine: STOP_SCORING_VERSION, bingo: BINGO_VERSION, quince: FIFTEEN_VERSION, domino: DOMINO_VERSION,
 };
 
 function difficultyOf(board: GameBoard | undefined): number {
@@ -39,7 +40,7 @@ export function buildGameRecord(state: RoomState, boards: BoardMap): GameRecord 
     id: results.gameId,
     game: config.game,
     mode: results.mode,
-    difficulty: config.game === 'quince' ? `${config.size}x${config.size}` : config.game === 'bingo' ? config.pattern : config.game === 'termine' ? (config.durationSec === 0 ? 'sin-tiempo' : 'con-tiempo') : config.difficulty,
+    difficulty: config.game === 'domino' ? `a-${config.goal}` : config.game === 'quince' ? `${config.size}x${config.size}` : config.game === 'bingo' ? config.pattern : config.game === 'termine' ? (config.durationSec === 0 ? 'sin-tiempo' : 'con-tiempo') : config.difficulty,
     theme: 'theme' in config ? config.theme : '',
     reason: results.reason,
     wordsTotal: game.total,

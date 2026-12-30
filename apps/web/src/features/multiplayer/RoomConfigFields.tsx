@@ -1,10 +1,11 @@
-import { MAX_PLAYERS, MIN_PLAYERS, SCORE_DURATIONS, SUQUIKA_DURATIONS, TERMINE_DURATIONS, TERMINE_GRACES, TERMINE_ROUNDS } from '@sopa/shared';
+import { DOMINO_TURNS, MAX_PLAYERS, MIN_PLAYERS, SCORE_DURATIONS, SUQUIKA_DURATIONS, TERMINE_DURATIONS, TERMINE_GRACES, TERMINE_ROUNDS } from '@sopa/shared';
 import type { GameMode, RoomConfig, TermineRoomConfig } from '@sopa/shared';
 import { DEFAULT_EXCLUDED, playableLetters } from '@sopa/stop-game-engine';
 import { PuzzleFields } from '../../components/PuzzleFields';
 import { Segmented, Stepper } from '../../components/ui';
 import { PatternFields } from '../bingo/PatternFields';
 import { CruzaoFields } from '../cruzao/CruzaoSoloPages';
+import { DominoFields } from '../domino/DominoFields';
 import { SizeField } from '../quince/SizeField';
 import { SUQUIKA_LEVEL_OPTIONS } from '../suquika/SuquikaSoloPages';
 import { LIVES_OPTIONS } from '../suquika/SuquikaTable';
@@ -12,7 +13,7 @@ import { CategoryPicker, durationLabel, LetterPicker } from '../termine/Category
 
 const toMinutes = <T extends number>(seconds: readonly T[]) => seconds.map((s) => ({ value: s, label: `${s / 60} min` }));
 
-const HINTS: Readonly<Record<Exclude<RoomConfig['game'], 'termine' | 'bingo' | 'quince'>, Readonly<Record<GameMode, string>>>> = {
+const HINTS: Readonly<Record<Exclude<RoomConfig['game'], 'termine' | 'bingo' | 'quince' | 'domino'>, Readonly<Record<GameMode, string>>>> = {
   'sopa-boba': {
     race: 'Gana quien encuentre todas las palabras primero.',
     score: 'Gana quien sume más puntos antes de que se acabe el tiempo. Las palabras largas valen más.',
@@ -64,6 +65,15 @@ function GameFields({ value, onChange }: { value: RoomConfig; onChange: (value: 
       </>
     );
   }
+  if (value.game === 'domino') {
+    return (
+      <>
+        <DominoFields goal={value.goal} bonuses={value.bonuses} onGoal={(goal) => onChange({ ...value, goal })} onBonuses={(bonuses) => onChange({ ...value, bonuses })} />
+        <Segmented label="Tiempo para jugar" value={value.turnSec} onChange={(turnSec) => onChange({ ...value, turnSec })} options={DOMINO_TURNS.map((n) => ({ value: n, label: `${n} s` }))} />
+        <p className="text-muted text-pretty">De 2 a 4 personas, en dos parejas que eliges en la sala. La máquina ocupa las sillas vacías y juega por quien se quede sin tiempo.</p>
+      </>
+    );
+  }
   return (
     <>
       <div>
@@ -90,7 +100,7 @@ export function RoomConfigFields({ value, onChange, minPlayers = MIN_PLAYERS }: 
   return (
     <div className="grid gap-6">
       <GameFields value={value} onChange={onChange} />
-      <Stepper label="Máximo de jugadores" value={value.maxPlayers} min={Math.max(MIN_PLAYERS, minPlayers)} max={MAX_PLAYERS} onChange={(maxPlayers) => onChange({ ...value, maxPlayers })} />
+      {value.game !== 'domino' && <Stepper label="Máximo de jugadores" value={value.maxPlayers} min={Math.max(MIN_PLAYERS, minPlayers)} max={MAX_PLAYERS} onChange={(maxPlayers) => onChange({ ...value, maxPlayers })} />}
     </div>
   );
 }

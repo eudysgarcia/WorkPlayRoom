@@ -61,4 +61,15 @@ Qué debe cumplir el producto y dónde se comprueba.
 | Teclado, recarga, continuar y récord | `e2e/quince` |
 | Cabe en móvil, tableta y escritorio | `e2e/layout` |
 
+## Dominó
+
+| Criterio | Prueba |
+|---|---|
+| Reparto, salida, turnos, tranque, premios y cuentas | `unit/domino` |
+| La máquina no mira fichas ajenas y supera a quien juega al azar | `unit/domino` |
+| Parejas, manos ocultas, tiempo por turno, abandono y victoria | `unit/domino-room`, `e2e/domino` |
+| Reconexión y registro | `multiplayer/domino` |
+| Partida individual, récord y fichas sin pisarse en la mesa | `web/domino`, `e2e/domino` |
+| Cabe en móvil, tableta y escritorio | `e2e/layout` |
+
 Fuera del alcance actual: cuentas, chat libre, otros idiomas y clasificación diaria en línea de Sopa Boba y Suquika.

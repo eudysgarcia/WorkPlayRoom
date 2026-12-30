@@ -6,6 +6,8 @@ import { CruzaoDailyPage } from '../features/cruzao/CruzaoDailyPage';
 import { CruzaoHome } from '../features/cruzao/CruzaoHome';
 import { CruzaoGamePage, CruzaoResultPage, CruzaoSetupPage } from '../features/cruzao/CruzaoSoloPages';
 import { DailyPage } from '../features/daily/DailyPage';
+import { DominoHome } from '../features/domino/DominoHome';
+import { DominoGamePage, DominoResultPage, DominoSetupPage } from '../features/domino/DominoSoloPages';
 import { ProfilePage } from '../features/guest/ProfilePage';
 import { SettingsPage } from '../features/guest/SettingsPage';
 import { HomePage } from '../features/home/HomePage';
@@ -56,6 +58,10 @@ export function App() {
               <Route path="quince/solo" element={<QuinceSetupPage />} />
               <Route path="quince/solo/jugar" element={<QuinceGamePage />} />
               <Route path="quince/solo/resultado" element={<QuinceResultPage />} />
+              <Route path="domino" element={<DominoHome />} />
+              <Route path="domino/solo" element={<DominoSetupPage />} />
+              <Route path="domino/solo/jugar" element={<DominoGamePage />} />
+              <Route path="domino/solo/resultado" element={<DominoResultPage />} />
               <Route path="perfil" element={<ProfilePage />} />
               <Route path="ajustes" element={<SettingsPage />} />
               <Route path="sopa-boba/solo" element={<SoloSetupPage />} />
